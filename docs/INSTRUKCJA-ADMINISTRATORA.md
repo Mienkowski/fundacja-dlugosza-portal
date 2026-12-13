@@ -20,7 +20,7 @@ Keystatic nie ma własnego systemu ról – role realizuje GitHub:
 | Moderator / redaktor naczelny | zatwierdzanie pull requestów | przegląda zmiany, akceptuje publikację (merge do `main`) |
 | Administrator | pełny dostęp do repozytorium i serwera | konfiguracja, zmienne środowiskowe, kopie zapasowe |
 
-Zalecane ustawienie: ochrona gałęzi `main` z wymaganiem jednego zatwierdzenia. W panelu Keystatic przełącznik gałęzi znajduje się w górnym pasku – redaktor pracuje na gałęzi np. `redakcja/aktualnosci-styczen`, a następnie klika „Create pull request”.
+Ochrona gałęzi `main` jest włączona (13.12.2026): wymagane jedno zatwierdzenie pull requestu, nieaktualne zatwierdzenia są odrzucane po nowych zmianach, wszystkie wątki dyskusji muszą być rozwiązane, zakaz wymuszonego pushu i usunięcia gałęzi. Reguły nie obejmują właściciela repozytorium (administratora), który może wypychać bezpośrednio – do czasu dołączenia drugiej osoby zatwierdzającej jest to konieczne, potem warto włączyć opcję „Do not allow bypassing” w ustawieniach gałęzi. W panelu Keystatic przełącznik gałęzi znajduje się w górnym pasku – redaktor pracuje na gałęzi np. `redakcja/aktualnosci-styczen`, a następnie klika „Create pull request”.
 
 ## 2. Sekcje panelu
 
