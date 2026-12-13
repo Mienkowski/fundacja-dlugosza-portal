@@ -1,0 +1,99 @@
+---
+/**
+ * Baner zgód. Serwis nie ładuje żadnych narzędzi śledzących przed zgodą.
+ * Analityka (jeśli skonfigurowana w .env) uruchamia się wyłącznie po
+ * zaznaczeniu zgody „statystyki”.
+ */
+const provider = import.meta.env.PUBLIC_ANALYTICS_PROVIDER ?? '';
+const analyticsId = import.meta.env.PUBLIC_ANALYTICS_ID ?? '';
+---
+
+<div
+  id="zgody"
+  hidden
+  role="dialog"
+  aria-modal="false"
+  aria-labelledby="zgody-tytul"
+  class="paper fixed inset-x-4 bottom-4 z-[70] mx-auto max-w-2xl rounded-sm border border-parchment-300 bg-parchment-50 p-5 text-navy-900 shadow-soft sm:inset-x-6"
+>
+  <h2 id="zgody-tytul" class="font-display text-xl font-semibold">Prywatność i pliki cookies</h2>
+  <p class="mt-2 text-sm text-graphite-700">
+    Serwis używa wyłącznie niezbędnych plików cookies (np. zapamiętanie ustawień dostępności). Statystyki odwiedzin
+    uruchamiamy tylko za Twoją zgodą. Szczegóły w <a href="/polityka-cookies" class="underline">polityce cookies</a>.
+  </p>
+  <form id="zgody-form" class="mt-4 space-y-2 text-sm">
+    <label class="flex items-start gap-2"><input type="checkbox" checked disabled class="mt-1" /> <span><strong>Niezbędne</strong> – wymagane do działania serwisu.</span></label>
+    <label class="flex items-start gap-2"><input type="checkbox" name="stats" class="mt-1" /> <span><strong>Statystyki</strong> – anonimowe pomiary odwiedzin pomagające rozwijać serwis.</span></label>
+    <label class="flex items-start gap-2"><input type="checkbox" name="media" class="mt-1" /> <span><strong>Media zewnętrzne</strong> – mapy i filmy osadzone z serwisów zewnętrznych.</span></label>
+  </form>
+  <div class="mt-4 flex flex-wrap gap-2">
+    <button type="button" data-consent="essential" class="btn-outline !py-2 text-sm">Tylko niezbędne</button>
+    <button type="button" data-consent="selected" class="btn-outline !py-2 text-sm">Zapisz wybrane</button>
+    <button type="button" data-consent="all" class="btn-primary !py-2 text-sm">Akceptuję wszystkie</button>
+  </div>
+</div>
+
+<script define:vars={{ provider, analyticsId }}>
+  const KEY = 'fed-consent';
+  const box = document.getElementById('zgody');
+  const form = document.getElementById('zgody-form');
+  const read = () => {
+    try {
+      return JSON.parse(localStorage.getItem(KEY) || 'null');
+    } catch {
+      return null;
+    }
+  };
+  const save = (c) => {
+    localStorage.setItem(KEY, JSON.stringify({ ...c, ts: Date.now() }));
+    box.hidden = true;
+    window.dispatchEvent(new CustomEvent('fed:consent', { detail: c }));
+    if (c.stats) loadAnalytics();
+  };
+  const loadAnalytics = () => {
+    if (!provider || !analyticsId || window.__fedAnalytics) return;
+    window.__fedAnalytics = true;
+    if (provider === 'ga4') {
+      const s = document.createElement('script');
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(analyticsId);
+      s.async = true;
+      document.head.appendChild(s);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () {
+        window.dataLayer.push(arguments);
+      };
+      window.gtag('js', new Date());
+      window.gtag('config', analyticsId, { anonymize_ip: true });
+    } else if (provider === 'matomo') {
+      // analyticsId = "https://matomo.example.org/|1" (adres|idSite)
+      const [url, siteId] = analyticsId.split('|');
+      window._paq = window._paq || [];
+      window._paq.push(['trackPageView'], ['enableLinkTracking'], ['setTrackerUrl', url + 'matomo.php'], ['setSiteId', siteId || '1']);
+      const s = document.createElement('script');
+      s.src = url + 'matomo.js';
+      s.async = true;
+      document.head.appendChild(s);
+    }
+  };
+  const show = () => {
+    const c = read();
+    if (c) {
+      form.stats.checked = !!c.stats;
+      form.media.checked = !!c.media;
+    }
+    box.hidden = false;
+  };
+  const current = read();
+  if (!current) show();
+  else if (current.stats) loadAnalytics();
+  window.fedConsent = () => read() || { stats: false, media: false };
+  document.getElementById('ustawienia-prywatnosci')?.addEventListener('click', show);
+  box.querySelectorAll('[data-consent]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const mode = b.dataset.consent;
+      if (mode === 'essential') save({ stats: false, media: false });
+      else if (mode === 'all') save({ stats: true, media: true });
+      else save({ stats: form.stats.checked, media: form.media.checked });
+    }),
+  );
+</script>

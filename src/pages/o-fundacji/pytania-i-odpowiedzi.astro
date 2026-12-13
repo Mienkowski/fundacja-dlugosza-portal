@@ -1,0 +1,64 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Icon from '../../components/Icon.astro';
+import { breadcrumbLd, faqLd } from '../../lib/seo';
+
+const faq = (await getCollection('faq')).sort((a, b) => a.data.order - b.data.order);
+const topics: Record<string, string> = { fundacja: 'Fundacja', patron: 'Patron', archiwum: 'Archiwum i materiały', wsparcie: 'Wsparcie i darowizny', wspolpraca: 'Wolontariat i współpraca' };
+const rendered = await Promise.all(faq.map(async (f) => ({ f, Content: (await render(f)).Content })));
+const crumbs = [
+  { label: 'O fundacji', href: '/o-fundacji' },
+  { label: 'Pytania i odpowiedzi', href: '/o-fundacji/pytania-i-odpowiedzi' },
+];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const ld = faqLd(faq.map((f) => ({ question: f.data.question, answerHtml: (f.body ?? '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim() })));
+---
+
+<Base title="Pytania i odpowiedzi" description="Najczęściej zadawane pytania o Fundację im. Ezechiela Długosza, patrona, archiwum, wsparcie i współpracę." jsonLd={[breadcrumbLd(site, crumbs), ld]}>
+  <PageHeader title="Pytania i odpowiedzi" eyebrow="FAQ" lead="Odpowiedzi na pytania, które słyszymy najczęściej. Nie znalazłeś swojego? Napisz do nas." crumbs={crumbs} />
+  <section class="container-site grid gap-12 py-14 lg:grid-cols-12 md:py-20">
+    <nav class="lg:col-span-3" aria-label="Tematy">
+      <p class="eyebrow">Tematy</p>
+      <ul class="mt-3 space-y-1 lg:sticky lg:top-24">
+        {
+          Object.entries(topics)
+            .filter(([k]) => faq.some((f) => f.data.topic === k))
+            .map(([k, v]) => (
+              <li><a href={`#temat-${k}`} class="block rounded-sm px-3 py-2 hover:bg-gold-100">{v}</a></li>
+            ))
+        }
+      </ul>
+    </nav>
+    <div class="lg:col-span-9">
+      {
+        Object.entries(topics)
+          .filter(([k]) => faq.some((f) => f.data.topic === k))
+          .map(([k, v]) => (
+            <section id={`temat-${k}`} class="mb-12" aria-labelledby={`temat-${k}-tytul`}>
+              <h2 id={`temat-${k}-tytul`} class="text-3xl">{v}</h2>
+              <div class="mt-5 divide-y divide-parchment-300 border-y border-parchment-300">
+                {rendered
+                  .filter(({ f }) => f.data.topic === k)
+                  .map(({ f, Content }) => (
+                    <details class="group py-4">
+                      <summary class="flex cursor-pointer list-none items-start justify-between gap-4 font-display text-2xl font-semibold text-navy-900 [&::-webkit-details-marker]:hidden">
+                        {f.data.question}
+                        <Icon name="chevron-down" size={22} class="mt-1 shrink-0 transition-transform group-open:rotate-180" />
+                      </summary>
+                      <div class="prose-site mt-3 text-base"><Content /></div>
+                    </details>
+                  ))}
+              </div>
+            </section>
+          ))
+      }
+      <div class="rounded-sm bg-navy-900 p-8 text-parchment-100">
+        <h2 class="text-3xl !text-white">Masz inne pytanie?</h2>
+        <p class="mt-2 text-parchment-200/85">Napisz do nas – odpowiemy i, jeśli pytanie powtarza się częściej, dodamy je do tej strony.</p>
+        <a href="/kontakt" class="btn-gold mt-5">Skontaktuj się z nami</a>
+      </div>
+    </div>
+  </section>
+</Base>

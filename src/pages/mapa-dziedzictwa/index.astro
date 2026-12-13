@@ -1,0 +1,51 @@
+---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import HeritageMap from '../../components/HeritageMap.astro';
+import Pending from '../../components/Pending.astro';
+import Icon from '../../components/Icon.astro';
+import { placeKinds } from '../../lib/site';
+import { breadcrumbLd, collectionPageLd } from '../../lib/seo';
+
+const places = (await getCollection('miejsca')).sort((a, b) => a.data.name.localeCompare(b.data.name, 'pl'));
+const crumbs = [
+  { label: 'Historia i dziedzictwo', href: '/historia-regionu' },
+  { label: 'Mapa dziedzictwa', href: '/mapa-dziedzictwa' },
+];
+const site = Astro.site ?? new URL('http://localhost:4321');
+---
+
+<Base title="Interaktywna mapa dziedzictwa" description="Mapa miejsc związanych z patronem fundacji i historią regionu: miejscowości, zabytki, miejsca pamięci, cmentarze." jsonLd={[breadcrumbLd(site, crumbs), collectionPageLd(site, { url: '/mapa-dziedzictwa', name: 'Mapa dziedzictwa', description: 'Geograficzne powiązanie wydarzeń, osób, zabytków i dokumentów historycznych.' })]}>
+  <PageHeader title="Mapa dziedzictwa" eyebrow="Historia i dziedzictwo" lead="Geograficzne powiązanie wydarzeń, osób, zabytków i dokumentów. Kliknij znacznik, aby przejść do opisu miejsca." crumbs={crumbs} />
+  <section class="container-site py-14 md:py-20">
+    {
+      places.length === 0 ? (
+        <Pending kind="pending" title="Mapa czeka na pierwsze miejsca" text="Współrzędne i opisy miejsc (w tym Gardzienic) zostaną dodane po potwierdzeniu ich związku z patronem fundacji. Miejsca dodaje się w panelu CMS w kolekcji „Mapa dziedzictwa”." />
+      ) : (
+        <HeritageMap places={places} />
+      )
+    }
+    <h2 class="mt-16 text-3xl">Lista miejsc</h2>
+    {
+      places.length === 0 ? (
+        <p class="mt-4 text-graphite-500">Brak miejsc do wyświetlenia.</p>
+      ) : (
+        <ul class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {places.map((p, i) => (
+            <li class="reveal" style={`transition-delay:${Math.min(i, 8) * 60}ms`}>
+              <a href={`/mapa-dziedzictwa/${p.id}`} class="group block">
+                <div class="aspect-[3/2] overflow-hidden rounded-sm bg-navy-900">
+                  {p.data.image ? <Image src={p.data.image} alt={p.data.imageAlt ?? ''} widths={[400, 800]} sizes="(min-width: 1024px) 33vw, 100vw" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" /> : <div class="flex h-full items-center justify-center text-gold-400"><Icon name="map-pin" size={36} /></div>}
+                </div>
+                <p class="mt-3 text-sm text-graphite-500">{placeKinds[p.data.kind]}{p.data.period ? ` · ${p.data.period}` : ''}</p>
+                <h3 class="text-2xl group-hover:text-bordo-600">{p.data.name}</h3>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </section>
+</Base>

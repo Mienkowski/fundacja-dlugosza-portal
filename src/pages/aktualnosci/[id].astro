@@ -1,0 +1,115 @@
+---
+import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import NewsCard from '../../components/NewsCard.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import Sources from '../../components/Sources.astro';
+import NewsletterForm from '../../components/NewsletterForm.astro';
+import FormEnhance from '../../components/FormEnhance.astro';
+import Icon from '../../components/Icon.astro';
+import { newsCategories, formatDate, readingTime, neighbours } from '../../lib/site';
+import { articleLd, breadcrumbLd } from '../../lib/seo';
+
+export async function getStaticPaths() {
+  const news = await getCollection('aktualnosci', ({ data }) => !data.draft);
+  return news.map((n) => ({ params: { id: n.id }, props: { n } }));
+}
+const { n } = Astro.props;
+const { Content } = await render(n);
+const all = (await getCollection('aktualnosci', ({ data }) => !data.draft)).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const { prev, next } = neighbours(all, n.id);
+const related = all.filter((x) => x.id !== n.id && (x.data.category === n.data.category || x.data.tags?.some((t) => n.data.tags?.includes(t)))).slice(0, 3);
+const url = `/aktualnosci/${n.id}`;
+const crumbs = [
+  { label: 'Aktualności', href: '/aktualnosci' },
+  { label: newsCategories[n.data.category], href: `/aktualnosci/kategoria/${n.data.category}` },
+  { label: n.data.title, href: url },
+];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const minutes = readingTime(n.body ?? '');
+---
+
+<Base
+  title={n.data.seo?.title || n.data.title}
+  description={n.data.seo?.description || n.data.excerpt}
+  type="article"
+  image={n.data.cover?.src}
+  imageAlt={n.data.coverAlt}
+  noindex={!!n.data.seo?.noindex}
+  publishedTime={n.data.date}
+  modifiedTime={n.data.updated ?? n.data.date}
+  jsonLd={[
+    breadcrumbLd(site, crumbs),
+    articleLd(site, { url, headline: n.data.title, description: n.data.excerpt, datePublished: n.data.date, dateModified: n.data.updated, author: n.data.author, image: n.data.cover?.src, section: newsCategories[n.data.category], keywords: n.data.tags }),
+  ]}
+>
+  <article class="container-site py-10 md:py-16">
+    <Breadcrumbs crumbs={crumbs} />
+    <header class="mx-auto mt-8 max-w-3xl">
+      <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-graphite-500">
+        <a href={`/aktualnosci/kategoria/${n.data.category}`} class="font-semibold text-bordo-600 hover:underline">{newsCategories[n.data.category]}</a>
+        <span>{minutes} min czytania</span>
+      </p>
+      <h1 class="mt-3 text-4xl md:text-6xl">{n.data.title}</h1>
+      <p class="mt-5 text-xl text-graphite-700">{n.data.excerpt}</p>
+      <dl class="mt-6 flex flex-wrap gap-x-6 gap-y-1 border-y border-parchment-300 py-3 text-sm text-graphite-500">
+        <div><dt class="sr-only">Autor</dt><dd><span class="font-semibold text-navy-900">{n.data.author || 'Redakcja Fundacji'}</span></dd></div>
+        <div class="flex gap-1"><dt>Opublikowano:</dt><dd><time datetime={n.data.date.toISOString()}>{formatDate(n.data.date)}</time></dd></div>
+        {n.data.updated && <div class="flex gap-1"><dt>Aktualizacja:</dt><dd><time datetime={n.data.updated.toISOString()}>{formatDate(n.data.updated)}</time></dd></div>}
+      </dl>
+    </header>
+    {
+      n.data.cover && (
+        <figure class="mx-auto mt-10 max-w-5xl">
+          <Image src={n.data.cover} alt={n.data.coverAlt ?? ''} widths={[800, 1200, 1800]} sizes="(min-width: 1024px) 64rem, 100vw" loading="eager" class="w-full rounded-sm shadow-card" />
+          {n.data.coverAlt && <figcaption class="mt-2 text-sm text-graphite-500">{n.data.coverAlt}</figcaption>}
+        </figure>
+      )
+    }
+    <div class="mx-auto mt-10 max-w-3xl">
+      <div class="prose-site"><Content /></div>
+      {
+        n.data.tags?.length ? (
+          <ul class="mt-10 flex flex-wrap gap-2" aria-label="Tagi">
+            {n.data.tags.map((t) => (
+              <li><a href={`/szukaj?q=${encodeURIComponent(t)}`} class="rounded-sm bg-parchment-200 px-2.5 py-1 text-sm hover:bg-gold-200">#{t}</a></li>
+            ))}
+          </ul>
+        ) : null
+      }
+      <Sources sources={n.data.sources} />
+      <div class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-parchment-300 pt-6">
+        <ShareButtons url={url} title={n.data.title} />
+        <button type="button" onclick="window.print()" class="btn-ghost text-sm"><Icon name="print" size={16} /> Drukuj</button>
+      </div>
+      <nav class="mt-8 grid gap-4 sm:grid-cols-2" aria-label="Sąsiednie artykuły">
+        {next ? <a href={`/aktualnosci/${next.id}`} class="group rounded-sm border border-parchment-300 p-4 hover:border-navy-900"><span class="text-xs uppercase tracking-widest text-graphite-500">Nowszy</span><span class="mt-1 block font-display text-xl font-semibold text-navy-900 group-hover:text-bordo-600">{next.data.title}</span></a> : <span />}
+        {prev && <a href={`/aktualnosci/${prev.id}`} class="group rounded-sm border border-parchment-300 p-4 text-right hover:border-navy-900"><span class="text-xs uppercase tracking-widest text-graphite-500">Starszy</span><span class="mt-1 block font-display text-xl font-semibold text-navy-900 group-hover:text-bordo-600">{prev.data.title}</span></a>}
+      </nav>
+    </div>
+  </article>
+  {
+    related.length > 0 && (
+      <section class="paper border-t border-parchment-300 bg-parchment-100 py-16">
+        <div class="container-site">
+          <h2 class="text-3xl">Powiązane artykuły</h2>
+          <div class="mt-8 grid gap-10 md:grid-cols-3">
+            {related.map((r, i) => (
+              <NewsCard entry={r} index={i} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+  <section class="container-site py-16">
+    <div class="mx-auto max-w-3xl rounded-sm bg-navy-900 p-8 text-parchment-100">
+      <h2 class="text-3xl !text-white">Zapisz się do newslettera</h2>
+      <p class="mt-2 text-parchment-200/85">Nowe artykuły, wydarzenia i odkrycia historyczne – raz w miesiącu.</p>
+      <div class="mt-5"><NewsletterForm variant="dark" compact /></div>
+    </div>
+  </section>
+  <FormEnhance />
+</Base>

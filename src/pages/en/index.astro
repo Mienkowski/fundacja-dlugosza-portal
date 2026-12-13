@@ -1,0 +1,54 @@
+---
+/**
+ * English landing page. Full English versions of content pages will be added
+ * as real translations are produced; hreflang is emitted only for pages that
+ * exist in both languages.
+ */
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { getUstawienia } from '../../lib/cms';
+const u = await getUstawienia();
+---
+
+<Base
+  title="Ezechiel Długosz Foundation"
+  titleRaw
+  lang="en"
+  description="The Ezechiel Długosz Foundation preserves heritage, nurtures historical memory and builds a space for cooperation between generations."
+  alternates={[
+    { lang: 'pl', href: '/' },
+    { lang: 'en', href: '/en' },
+    { lang: 'x-default', href: '/' },
+  ]}
+>
+  <section class="paper border-b border-parchment-300 bg-parchment-100">
+    <div class="container-site py-20 md:py-28">
+      <p class="eyebrow">History • Heritage • Future</p>
+      <h1 class="mt-3 max-w-3xl text-5xl md:text-7xl">Heritage that connects generations.</h1>
+      <p class="mt-6 max-w-2xl text-xl text-graphite-700">
+        The {u.name} (Ezechiel Długosz Foundation) preserves heritage, nurtures historical memory and creates a space for cooperation between generations. We collect documents, photographs and testimonies, support research and education, and invite everyone for whom history is the foundation of the future.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="/ezechiel-dlugosz" class="btn-primary" hreflang="pl">Our patron (Polish)</a>
+        <a href="/archiwum-cyfrowe" class="btn-outline" hreflang="pl">Digital archive (Polish)</a>
+        <a href="/kontakt" class="btn-outline" hreflang="pl">Contact</a>
+      </div>
+    </div>
+  </section>
+  <section class="container-site grid gap-10 py-16 md:grid-cols-2">
+    <div>
+      <h2 class="text-3xl">What we do</h2>
+      <ul class="mt-4 space-y-3 text-graphite-700">
+        <li class="flex gap-3"><Icon name="archive" class="mt-1 shrink-0 text-gold-600" /> A digital historical archive with verified metadata and clear rights information.</li>
+        <li class="flex gap-3"><Icon name="timeline" class="mt-1 shrink-0 text-gold-600" /> An interactive timeline of the patron's life, the region and the foundation.</li>
+        <li class="flex gap-3"><Icon name="users" class="mt-1 shrink-0 text-gold-600" /> A community memory archive where families can share photographs and stories.</li>
+        <li class="flex gap-3"><Icon name="calendar" class="mt-1 shrink-0 text-gold-600" /> Lectures, exhibitions, meetings and commemorations.</li>
+      </ul>
+    </div>
+    <div class="paper rounded-sm border border-parchment-300 bg-parchment-100 p-8">
+      <h2 class="text-3xl">English version</h2>
+      <p class="mt-3 text-graphite-700">Full English translations of our pages are being prepared. In the meantime, the complete content is available in Polish. For enquiries in English, please use the contact form – we will reply in English.</p>
+      <a href="/kontakt" class="btn-primary mt-6">Contact us</a>
+    </div>
+  </section>
+</Base>

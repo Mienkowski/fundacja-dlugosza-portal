@@ -1,0 +1,32 @@
+---
+import Icon from './Icon.astro';
+export type Crumb = { label: string; href: string };
+export interface Props {
+  crumbs: Crumb[];
+  light?: boolean;
+  class?: string;
+}
+const { crumbs, light = false, class: className = '' } = Astro.props;
+const all: Crumb[] = [{ label: 'Strona główna', href: '/' }, ...crumbs];
+---
+
+<nav aria-label="Okruszki" class={className}>
+  <ol class:list={['flex flex-wrap items-center gap-1 text-sm', light ? 'text-parchment-200/80' : 'text-graphite-500', className]}>
+    {
+      all.map((c, i) => (
+        <li class="flex items-center gap-1">
+          {i > 0 && <Icon name="chevron-right" size={14} class="opacity-60" />}
+          {i < all.length - 1 ? (
+            <a href={c.href} class:list={['underline-offset-4 hover:underline', light ? 'hover:text-white' : 'hover:text-navy-900']}>
+              {c.label}
+            </a>
+          ) : (
+            <span aria-current="page" class={light ? 'text-white' : 'text-navy-900'}>
+              {c.label}
+            </span>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+</nav>

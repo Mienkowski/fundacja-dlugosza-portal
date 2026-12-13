@@ -1,0 +1,24 @@
+---
+import ContentPage from '../../components/ContentPage.astro';
+import Icon from '../../components/Icon.astro';
+---
+
+<ContentPage
+  slug="stare-gardzienice"
+  eyebrow="Historia i dziedzictwo"
+  crumbs={[
+    { label: 'Historia i dziedzictwo', href: '/historia-regionu' },
+    { label: 'Stare Gardzienice', href: '/historia/stare-gardzienice' },
+  ]}
+>
+  <div slot="aside">
+    <div class="rounded-sm border border-parchment-300 bg-parchment-100 p-6">
+      <p class="eyebrow">Powiązane</p>
+      <ul class="mt-4 space-y-2">
+        <li><a href="/publikacje/z-gardzienic-na-wiejska" class="link-arrow">Monografia „Z Gardzienic na Wiejską” <Icon name="arrow-right" size={16} /></a></li>
+        <li><a href="/archiwum-cyfrowe?q=Gardzienice" class="link-arrow">Gardzienice w archiwum <Icon name="arrow-right" size={16} /></a></li>
+        <li><a href="/mapa-dziedzictwa" class="link-arrow">Mapa dziedzictwa <Icon name="arrow-right" size={16} /></a></li>
+      </ul>
+    </div>
+  </div>
+</ContentPage>

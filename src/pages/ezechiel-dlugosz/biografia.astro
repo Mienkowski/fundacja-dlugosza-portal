@@ -1,0 +1,26 @@
+---
+import ContentPage from '../../components/ContentPage.astro';
+import Icon from '../../components/Icon.astro';
+---
+
+<ContentPage
+  slug="biografia"
+  eyebrow="Patron fundacji"
+  crumbs={[
+    { label: 'Patron', href: '/ezechiel-dlugosz' },
+    { label: 'Biografia', href: '/ezechiel-dlugosz/biografia' },
+  ]}
+>
+  <div slot="aside">
+    <div class="rounded-sm border border-parchment-300 bg-parchment-100 p-6">
+      <p class="eyebrow">Materiały</p>
+      <ul class="mt-4 space-y-2">
+        <li><a href="/os-czasu" class="link-arrow">Zobacz oś czasu <Icon name="arrow-right" size={16} /></a></li>
+        <li><a href="/archiwum-cyfrowe" class="link-arrow">Przeglądaj źródła <Icon name="arrow-right" size={16} /></a></li>
+        <li><a href="/publikacje" class="link-arrow">Bibliografia i publikacje <Icon name="arrow-right" size={16} /></a></li>
+      </ul>
+      <button type="button" class="btn-outline mt-6 w-full" disabled aria-disabled="true" title="Dostępne po publikacji biografii"><Icon name="download" size={18} /> Pobierz materiały historyczne</button>
+      <p class="mt-2 text-xs text-graphite-500">Pakiet materiałów (PDF) zostanie udostępniony po publikacji zweryfikowanej biografii.</p>
+    </div>
+  </div>
+</ContentPage>

@@ -1,0 +1,47 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import HeritageMap from '../../components/HeritageMap.astro';
+import Pending from '../../components/Pending.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import { placeKinds } from '../../lib/site';
+import { breadcrumbLd } from '../../lib/seo';
+
+export async function getStaticPaths() {
+  const places = await getCollection('miejsca');
+  return places.map((p) => ({ params: { id: p.id }, props: { p } }));
+}
+const { p } = Astro.props;
+const { Content } = await render(p);
+const crumbs = [
+  { label: 'Historia i dziedzictwo', href: '/historia-regionu' },
+  { label: 'Mapa dziedzictwa', href: '/mapa-dziedzictwa' },
+  { label: p.data.name, href: `/mapa-dziedzictwa/${p.id}` },
+];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Place',
+  name: p.data.name,
+  url: new URL(`/mapa-dziedzictwa/${p.id}`, site).toString(),
+  geo: { '@type': 'GeoCoordinates', latitude: p.data.lat, longitude: p.data.lng },
+  image: p.data.image ? new URL(p.data.image.src, site).toString() : undefined,
+};
+---
+
+<Base title={p.data.name} description={`${placeKinds[p.data.kind]}${p.data.period ? ', ' + p.data.period : ''} – miejsce na mapie dziedzictwa Fundacji im. Ezechiela Długosza.`} image={p.data.image?.src} jsonLd={[breadcrumbLd(site, crumbs), ld]}>
+  <PageHeader title={p.data.name} eyebrow={placeKinds[p.data.kind]} lead={p.data.period} crumbs={crumbs} image={p.data.image} imageAlt={p.data.imageAlt} />
+  <section class="container-site grid gap-12 py-14 lg:grid-cols-12 md:py-20">
+    <article class="lg:col-span-7">
+      {!p.data.verified && <Pending kind="verify" class="mb-8" text="Opis i lokalizacja tego miejsca oczekują na weryfikację merytoryczną." />}
+      <div class="prose-site"><Content /></div>
+      {p.data.source && <p class="mt-8 text-sm text-graphite-500"><span class="font-semibold">Źródło:</span> {p.data.source}</p>}
+      <div class="mt-8"><ShareButtons url={`/mapa-dziedzictwa/${p.id}`} title={p.data.name} /></div>
+    </article>
+    <aside class="lg:col-span-5">
+      <HeritageMap places={[p]} height="h-80" />
+      <a href={`https://www.openstreetmap.org/?mlat=${p.data.lat}&mlon=${p.data.lng}#map=15/${p.data.lat}/${p.data.lng}`} rel="noopener" target="_blank" class="btn-outline mt-4 w-full">Wyznacz trasę (OpenStreetMap)</a>
+    </aside>
+  </section>
+</Base>

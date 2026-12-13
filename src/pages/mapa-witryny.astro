@@ -1,0 +1,84 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { mainNav, footerNav } from '../lib/site';
+
+const news = (await getCollection('aktualnosci', ({ data }) => !data.draft)).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const events = await getCollection('wydarzenia', ({ data }) => !data.draft);
+const projects = await getCollection('projekty', ({ data }) => !data.draft);
+const archive = await getCollection('archiwum');
+const publications = await getCollection('publikacje');
+const places = await getCollection('miejsca');
+
+const groups = [
+  { heading: 'Aktualności', items: news.map((e) => ({ label: e.data.title, href: `/aktualnosci/${e.id}` })) },
+  { heading: 'Wydarzenia', items: events.map((e) => ({ label: e.data.title, href: `/wydarzenia/${e.id}` })) },
+  { heading: 'Projekty', items: projects.map((e) => ({ label: e.data.title, href: `/projekty/${e.id}` })) },
+  { heading: 'Publikacje', items: publications.map((e) => ({ label: e.data.title, href: `/publikacje/${e.id}` })) },
+  { heading: 'Archiwum cyfrowe', items: archive.map((e) => ({ label: `${e.data.signature} – ${e.data.title}`, href: `/archiwum-cyfrowe/${e.id}` })) },
+  { heading: 'Mapa dziedzictwa', items: places.map((e) => ({ label: e.data.name, href: `/mapa-dziedzictwa/${e.id}` })) },
+];
+---
+
+<Base title="Mapa witryny" description="Pełna lista stron serwisu Fundacji im. Ezechiela Długosza.">
+  <PageHeader title="Mapa witryny" crumbs={[{ label: 'Mapa witryny', href: '/mapa-witryny' }]} />
+  <section class="container-site grid gap-12 py-14 md:grid-cols-2 lg:grid-cols-3">
+    <div>
+      <h2 class="text-2xl">Główne działy</h2>
+      <ul class="mt-4 space-y-3">
+        <li><a href="/" class="font-semibold underline-offset-4 hover:underline">Strona główna</a></li>
+        {
+          mainNav.map((g) => (
+            <li>
+              <a href={g.href} class="font-semibold underline-offset-4 hover:underline">{g.label}</a>
+              {g.items && (
+                <ul class="ml-4 mt-1 space-y-1 text-graphite-700">
+                  {g.items.map((i) => (
+                    <li><a href={i.href} class="underline-offset-4 hover:underline">{i.label}</a></li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div>
+      <h2 class="text-2xl">Informacje</h2>
+      {
+        footerNav.map((col) => (
+          <div class="mt-4">
+            <h3 class="eyebrow">{col.heading}</h3>
+            <ul class="mt-2 space-y-1 text-graphite-700">
+              {col.items.map((i) => (
+                <li><a href={i.href} class="underline-offset-4 hover:underline">{i.label}</a></li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+      <ul class="mt-4 space-y-1 text-graphite-700">
+        <li><a href="/szukaj" class="underline-offset-4 hover:underline">Szukaj</a></li>
+        <li><a href="/en" class="underline-offset-4 hover:underline">English</a></li>
+        <li><a href="/aktualnosci/rss.xml" class="underline-offset-4 hover:underline">Kanał RSS aktualności</a></li>
+      </ul>
+    </div>
+    <div>
+      {
+        groups
+          .filter((g) => g.items.length)
+          .map((g) => (
+            <div class="mb-6">
+              <h2 class="text-2xl">{g.heading}</h2>
+              <ul class="mt-2 space-y-1 text-graphite-700">
+                {g.items.map((i) => (
+                  <li><a href={i.href} class="underline-offset-4 hover:underline">{i.label}</a></li>
+                ))}
+              </ul>
+            </div>
+          ))
+      }
+    </div>
+  </section>
+</Base>

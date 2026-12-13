@@ -1,0 +1,33 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import ArchiveSearch from '../../components/ArchiveSearch.astro';
+import Icon from '../../components/Icon.astro';
+import { archiveTypes } from '../../lib/site';
+import { breadcrumbLd, collectionPageLd } from '../../lib/seo';
+
+const entries = await getCollection('archiwum');
+const crumbs = [{ label: 'Archiwum cyfrowe', href: '/archiwum-cyfrowe' }];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const counts = Object.keys(archiveTypes).map((t) => ({ t, n: entries.filter((e) => e.data.type === t).length })).filter((c) => c.n > 0);
+---
+
+<Base title="Archiwum cyfrowe" description="Cyfrowe repozytorium wiedzy historycznej: dokumenty, fotografie, rękopisy, korespondencja, publikacje, mapy, nagrania i relacje świadków. Przeszukuj według daty, autora, miejscowości, osoby i słów kluczowych." jsonLd={[breadcrumbLd(site, crumbs), collectionPageLd(site, { url: '/archiwum-cyfrowe', name: 'Archiwum cyfrowe', description: 'Repozytorium dokumentów, fotografii, publikacji i nagrań z metadanymi i informacją o prawach.' })]}>
+  <PageHeader title="Archiwum cyfrowe" eyebrow="Repozytorium wiedzy" lead="Każdy zasób ma sygnaturę, metadane, opis pochodzenia i informację o prawach do wykorzystania. Architektura archiwum jest przygotowana na rozpoznawanie tekstu (OCR), wyszukiwanie semantyczne i asystenta AI opartego na zweryfikowanych źródłach." crumbs={crumbs} tone="navy">
+    <div class="mt-8 flex flex-wrap gap-2">
+      {counts.map((c) => <a href={`/archiwum-cyfrowe?typ=${c.t}`} class="rounded-sm border border-white/25 px-3 py-1.5 text-sm text-parchment-100 hover:bg-white/10">{archiveTypes[c.t]} <span class="text-gold-400">{c.n}</span></a>)}
+      <a href="/archiwum-spoleczne" class="btn-gold ml-auto !py-2 text-sm"><Icon name="archive" size={16} /> Przekaż materiały do archiwum</a>
+    </div>
+  </PageHeader>
+  <section class="container-site py-14 md:py-20">
+    <ArchiveSearch entries={entries} />
+  </section>
+  <section class="paper border-t border-parchment-300 bg-parchment-100 py-14">
+    <div class="container-site grid gap-8 md:grid-cols-3">
+      <div><h2 class="text-2xl">Zasady opisu</h2><p class="mt-2 text-graphite-700">Każdy zasób ma unikalną sygnaturę (np. FED/DOK/0001), datowanie, autora, miejscowość, osoby, słowa kluczowe i proweniencję.</p></div>
+      <div><h2 class="text-2xl">Prawa do wykorzystania</h2><p class="mt-2 text-graphite-700">Oznaczamy domenę publiczną, licencje Creative Commons i prawa zastrzeżone. Pobieranie plików jest możliwe tylko wtedy, gdy pozwalają na to prawa.</p></div>
+      <div><h2 class="text-2xl">Cytowanie</h2><p class="mt-2 text-graphite-700">Przy każdym zasobie znajdziesz gotowy opis bibliograficzny i stabilny adres URL do cytowania w pracach naukowych.</p></div>
+    </div>
+  </section>
+</Base>

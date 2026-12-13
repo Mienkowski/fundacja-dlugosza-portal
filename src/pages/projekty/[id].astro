@@ -1,0 +1,113 @@
+---
+import { getCollection, getEntry, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import NewsCard from '../../components/NewsCard.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import Icon from '../../components/Icon.astro';
+import { projectStatuses, projectCategories, formatDate } from '../../lib/site';
+import { breadcrumbLd } from '../../lib/seo';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projekty', ({ data }) => !data.draft);
+  return projects.map((p) => ({ params: { id: p.id }, props: { p } }));
+}
+const { p } = Astro.props;
+const { Content } = await render(p);
+const partners = (await Promise.all((p.data.partners ?? []).filter((x): x is string => !!x).map((id) => getEntry('partnerzy', id)))).filter((x) => x && x.data.consent);
+const related = (await getCollection('aktualnosci', ({ data }) => !data.draft && data.category === 'projekty')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime()).slice(0, 3);
+const crumbs = [
+  { label: 'Projekty', href: '/projekty' },
+  { label: p.data.title, href: `/projekty/${p.id}` },
+];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Project',
+  name: p.data.title,
+  description: p.data.summary,
+  url: new URL(`/projekty/${p.id}`, site).toString(),
+  startDate: p.data.start?.toISOString().slice(0, 10),
+  endDate: p.data.end?.toISOString().slice(0, 10),
+  parentOrganization: { '@id': `${site.origin}/#organization` },
+};
+---
+
+<Base title={p.data.seo?.title || p.data.title} description={p.data.seo?.description || p.data.summary} image={p.data.cover?.src} imageAlt={p.data.coverAlt} noindex={!!p.data.seo?.noindex} jsonLd={[breadcrumbLd(site, crumbs), ld]}>
+  <PageHeader title={p.data.title} eyebrow={`${projectStatuses[p.data.status]} · ${projectCategories[p.data.category]}`} lead={p.data.summary} crumbs={crumbs} image={p.data.cover} imageAlt={p.data.coverAlt} />
+  <section class="container-site grid gap-12 py-14 lg:grid-cols-12 md:py-20">
+    <article class="lg:col-span-8">
+      <div class="prose-site"><Content /></div>
+      {
+        p.data.goals?.length ? (
+          <section class="mt-12">
+            <h2 class="text-3xl">Cele</h2>
+            <ul class="mt-4 space-y-2">
+              {p.data.goals.map((g) => (
+                <li class="flex gap-3"><Icon name="check" class="mt-1 shrink-0 text-gold-600" /> <span>{g}</span></li>
+              ))}
+            </ul>
+          </section>
+        ) : null
+      }
+      {
+        p.data.results?.length ? (
+          <section class="mt-12">
+            <h2 class="text-3xl">Rezultaty</h2>
+            <ul class="mt-4 space-y-2">
+              {p.data.results.map((r) => (
+                <li class="flex gap-3"><Icon name="check" class="mt-1 shrink-0 text-bordo-600" /> <span>{r}</span></li>
+              ))}
+            </ul>
+          </section>
+        ) : null
+      }
+      <div class="mt-12 flex flex-wrap gap-3">
+        <a href="/wspolpraca#formularz" class="btn-primary">Zostań partnerem</a>
+        <a href="/wolontariat" class="btn-outline">Dołącz do inicjatywy</a>
+        <a href={`/wesprzyj-fundacje?projekt=${p.id}`} class="btn-outline"><Icon name="heart" size={18} /> Wesprzyj projekt</a>
+      </div>
+      <div class="mt-10"><ShareButtons url={`/projekty/${p.id}`} title={p.data.title} /></div>
+    </article>
+    <aside class="space-y-6 lg:col-span-4">
+      <dl class="rounded-sm border border-parchment-300 bg-parchment-100 p-6 text-sm">
+        <div class="flex justify-between gap-4 border-b border-parchment-300 py-2"><dt class="font-semibold">Status</dt><dd>{projectStatuses[p.data.status]}</dd></div>
+        <div class="flex justify-between gap-4 border-b border-parchment-300 py-2"><dt class="font-semibold">Kategoria</dt><dd>{projectCategories[p.data.category]}</dd></div>
+        {p.data.start && <div class="flex justify-between gap-4 border-b border-parchment-300 py-2"><dt class="font-semibold">Rozpoczęcie</dt><dd>{formatDate(p.data.start)}</dd></div>}
+        {p.data.end && <div class="flex justify-between gap-4 border-b border-parchment-300 py-2"><dt class="font-semibold">Zakończenie</dt><dd>{formatDate(p.data.end)}</dd></div>}
+        {p.data.funding && <div class="py-2"><dt class="font-semibold">Finansowanie</dt><dd class="mt-1 text-graphite-700">{p.data.funding}</dd></div>}
+      </dl>
+      {
+        partners.length > 0 && (
+          <div class="rounded-sm border border-parchment-300 bg-white p-6">
+            <p class="eyebrow">Partnerzy projektu</p>
+            <ul class="mt-4 space-y-3">
+              {partners.map((pt) => (
+                <li class="flex items-center gap-3">
+                  {pt!.data.logo && <Image src={pt!.data.logo} alt="" widths={[120, 240]} sizes="3rem" class="h-10 w-10 object-contain" />}
+                  <a href={pt!.data.url ?? '/wspolpraca'} class="font-semibold underline-offset-4 hover:underline">{pt!.data.name}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+      <a href="/projekty" class="link-arrow"><Icon name="arrow-left" size={16} /> Wszystkie projekty</a>
+    </aside>
+  </section>
+  {
+    related.length > 0 && (
+      <section class="paper border-t border-parchment-300 bg-parchment-100 py-16">
+        <div class="container-site">
+          <h2 class="text-3xl">Aktualności związane z projektami</h2>
+          <div class="mt-8 grid gap-10 md:grid-cols-3">
+            {related.map((n, i) => (
+              <NewsCard entry={n} index={i} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+</Base>

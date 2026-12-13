@@ -1,0 +1,56 @@
+---
+/**
+ * Pole formularza: etykieta nad polem, tekst pomocniczy, komunikat błędu.
+ */
+export interface Props {
+  name: string;
+  label: string;
+  type?: 'text' | 'email' | 'tel' | 'textarea' | 'select' | 'checkbox' | 'file' | 'number';
+  required?: boolean;
+  help?: string;
+  placeholder?: string;
+  autocomplete?: string;
+  options?: { value: string; label: string }[];
+  rows?: number;
+  accept?: string;
+  multiple?: boolean;
+  class?: string;
+}
+const { name, label, type = 'text', required = false, help, placeholder, autocomplete, options = [], rows = 5, accept, multiple = false, class: className = '' } = Astro.props;
+const id = `f-${name}-${Math.random().toString(36).slice(2, 7)}`;
+---
+
+<div class={className}>
+  {
+    type === 'checkbox' ? (
+      <label class="flex items-start gap-2 text-sm text-graphite-700">
+        <input id={id} type="checkbox" name={name} required={required} class="mt-1" aria-describedby={help ? `${id}-help` : undefined} />
+        <span>
+          <slot>{label}</slot>
+          {required && <span class="text-bordo-600"> *</span>}
+        </span>
+      </label>
+    ) : (
+      <>
+        <label for={id} class="field-label">
+          {label}
+          {required && <span class="text-bordo-600" aria-hidden="true"> *</span>}
+        </label>
+        {type === 'textarea' ? (
+          <textarea id={id} name={name} rows={rows} required={required} placeholder={placeholder} class="field-input" aria-describedby={help ? `${id}-help` : undefined} />
+        ) : type === 'select' ? (
+          <select id={id} name={name} required={required} class="field-input" aria-describedby={help ? `${id}-help` : undefined}>
+            <option value="">— wybierz —</option>
+            {options.map((o) => (
+              <option value={o.value}>{o.label}</option>
+            ))}
+          </select>
+        ) : (
+          <input id={id} type={type} name={name} required={required} placeholder={placeholder} autocomplete={autocomplete} accept={accept} multiple={multiple} class="field-input" aria-describedby={help ? `${id}-help` : undefined} />
+        )}
+      </>
+    )
+  }
+  {help && <p id={`${id}-help`} class="field-help">{help}</p>}
+  <p class="field-error" data-error hidden></p>
+</div>

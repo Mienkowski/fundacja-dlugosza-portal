@@ -1,0 +1,10 @@
+---
+/** Pole-pułapka na boty + znacznik czasu (walidowane w API). */
+const ts = Date.now();
+---
+
+<div class="hidden" aria-hidden="true">
+  <label>Nie wypełniaj tego pola <input type="text" name="firma" tabindex="-1" autocomplete="off" /></label>
+</div>
+<input type="hidden" name="ts" value={ts} />
+<input type="hidden" name="powrot" value={Astro.url.pathname} />

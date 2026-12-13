@@ -1,0 +1,189 @@
+---
+/**
+ * Przeszukiwanie archiwum cyfrowego: fraza, rodzaj, datowanie, autor,
+ * miejscowość, osoba, słowo kluczowe. Filtrowanie odbywa się w przeglądarce
+ * na indeksie generowanym w czasie budowania; bez JavaScript widoczna jest
+ * pełna lista.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
+import Empty from './Empty.astro';
+import { archiveTypes, rightsLabels } from '../lib/site';
+
+export interface Props {
+  entries: CollectionEntry<'archiwum'>[];
+}
+const { entries } = Astro.props;
+const sorted = [...entries].sort((a, b) => (b.data.sortDate?.getTime() ?? 0) - (a.data.sortDate?.getTime() ?? 0));
+const index = sorted.map((e) => ({
+  id: e.id,
+  t: e.data.type,
+  y: e.data.sortDate ? e.data.sortDate.getFullYear() : null,
+  text: [
+    e.data.title,
+    e.data.signature,
+    e.data.dateLabel,
+    e.data.author,
+    e.data.place,
+    ...(e.data.persons ?? []),
+    ...(e.data.keywords ?? []),
+    e.body ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase(),
+  a: (e.data.author ?? '').toLowerCase(),
+  p: (e.data.place ?? '').toLowerCase(),
+  o: (e.data.persons ?? []).map((x) => x.toLowerCase()),
+  k: (e.data.keywords ?? []).map((x) => x.toLowerCase()),
+}));
+const types = Array.from(new Set(sorted.map((e) => e.data.type)));
+const places = Array.from(new Set(sorted.map((e) => e.data.place).filter(Boolean))).sort() as string[];
+const persons = Array.from(new Set(sorted.flatMap((e) => e.data.persons ?? []))).sort();
+const years = sorted.map((e) => e.data.sortDate?.getFullYear()).filter((y): y is number => !!y);
+const minYear = years.length ? Math.min(...years) : 1800;
+const maxYear = years.length ? Math.max(...years) : new Date().getFullYear();
+---
+
+<div data-archive data-index={JSON.stringify(index)} class="grid gap-10 lg:grid-cols-[18rem_1fr]">
+  <form class="arch-form paper h-fit rounded-sm border border-parchment-300 bg-parchment-100 p-5 lg:sticky lg:top-24" role="search" aria-label="Przeszukaj archiwum" method="get" action="/archiwum-cyfrowe">
+    <h2 class="font-display text-2xl">Przeszukaj archiwum</h2>
+    <div class="mt-4 space-y-4">
+      <div>
+        <label for="arch-q" class="field-label">Słowa kluczowe</label>
+        <div class="relative">
+          <input id="arch-q" name="q" type="search" class="field-input pr-10" placeholder="np. list, Gardzienice, 1938" />
+          <Icon name="search" size={18} class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-graphite-500" />
+        </div>
+      </div>
+      <div>
+        <label for="arch-type" class="field-label">Rodzaj dokumentu</label>
+        <select id="arch-type" name="typ" class="field-input">
+          <option value="">Wszystkie</option>
+          {types.map((t) => <option value={t}>{archiveTypes[t]}</option>)}
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="arch-from" class="field-label">Rok od</label>
+          <input id="arch-from" name="od" type="number" min={minYear} max={maxYear} placeholder={String(minYear)} class="field-input" />
+        </div>
+        <div>
+          <label for="arch-to" class="field-label">Rok do</label>
+          <input id="arch-to" name="do" type="number" min={minYear} max={maxYear} placeholder={String(maxYear)} class="field-input" />
+        </div>
+      </div>
+      <div>
+        <label for="arch-author" class="field-label">Autor / wytwórca</label>
+        <input id="arch-author" name="autor" type="text" class="field-input" />
+      </div>
+      <div>
+        <label for="arch-place" class="field-label">Miejscowość</label>
+        <input id="arch-place" name="miejsce" type="text" list="arch-places" class="field-input" />
+        <datalist id="arch-places">{places.map((p) => <option value={p} />)}</datalist>
+      </div>
+      <div>
+        <label for="arch-person" class="field-label">Osoba</label>
+        <input id="arch-person" name="osoba" type="text" list="arch-persons" class="field-input" />
+        <datalist id="arch-persons">{persons.map((p) => <option value={p} />)}</datalist>
+      </div>
+      <div class="flex gap-2">
+        <button type="submit" class="btn-primary flex-1 !py-2.5">Szukaj</button>
+        <button type="reset" class="btn-outline !py-2.5">Wyczyść</button>
+      </div>
+    </div>
+  </form>
+
+  <div>
+    <p class="arch-count mb-5 text-sm text-graphite-500" role="status" aria-live="polite">Zasobów: {sorted.length}</p>
+    {
+      sorted.length === 0 ? (
+        <Empty icon="archive" title="Archiwum jest w budowie" text="Pierwsze zdigitalizowane dokumenty i fotografie pojawią się po ich opracowaniu i opisaniu. Masz materiały, które warto zachować?" href="/archiwum-spoleczne" hrefLabel="Przekaż materiały do archiwum" />
+      ) : (
+        <ul class="arch-list divide-y divide-parchment-300 border-y border-parchment-300">
+          {sorted.map((e) => (
+            <li class="arch-item py-5" data-id={e.id}>
+              <article class="group grid gap-5 sm:grid-cols-[7rem_1fr]">
+                <a href={`/archiwum-cyfrowe/${e.id}`} tabindex="-1" aria-hidden="true" class="block">
+                  <div class="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-sm bg-navy-900 text-gold-400/70">
+                    {e.data.image ? <Image src={e.data.image} alt="" widths={[224, 448]} sizes="7rem" class="h-full w-full object-cover" /> : <Icon name={e.data.type === 'audio' ? 'mic' : e.data.type === 'wideo' ? 'film' : e.data.type === 'mapa' ? 'map' : e.data.type === 'fotografia' ? 'image' : 'document'} size={30} />}
+                  </div>
+                </a>
+                <div class="min-w-0">
+                  <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    <span class="font-semibold text-bordo-600">{archiveTypes[e.data.type]}</span>
+                    <span class="font-mono text-graphite-500">{e.data.signature}</span>
+                    {e.data.dateLabel && <span class="text-graphite-500">{e.data.dateLabel}</span>}
+                  </p>
+                  <h3 class="mt-1 text-2xl">
+                    <a href={`/archiwum-cyfrowe/${e.id}`} class="underline-offset-4 decoration-gold-400 hover:underline">{e.data.title}</a>
+                  </h3>
+                  <p class="mt-1 text-sm text-graphite-500">
+                    {[e.data.author, e.data.place].filter(Boolean).join(' · ')}
+                  </p>
+                  <p class="mt-2 line-clamp-2 text-graphite-700">{(e.body ?? '').replace(/[#*_>`]/g, '').slice(0, 220)}</p>
+                  <p class="mt-2 text-xs text-graphite-500">{rightsLabels[e.data.rights]}</p>
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    <p class="arch-empty mt-6 text-graphite-500" hidden>Brak zasobów spełniających kryteria. Zmień lub wyczyść filtry.</p>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-archive]').forEach((root) => {
+    type Row = { id: string; t: string; y: number | null; text: string; a: string; p: string; o: string[]; k: string[] };
+    const index = JSON.parse(root.dataset.index ?? '[]') as Row[];
+    const form = root.querySelector<HTMLFormElement>('.arch-form')!;
+    const items = new Map(Array.from(root.querySelectorAll<HTMLElement>('.arch-item')).map((el) => [el.dataset.id!, el]));
+    const count = root.querySelector('.arch-count')!;
+    const empty = root.querySelector<HTMLElement>('.arch-empty')!;
+    const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const run = () => {
+      const fd = new FormData(form);
+      const q = norm(String(fd.get('q') ?? '')).split(/\s+/).filter(Boolean);
+      const typ = String(fd.get('typ') ?? '');
+      const od = Number(fd.get('od')) || null;
+      const dod = Number(fd.get('do')) || null;
+      const autor = norm(String(fd.get('autor') ?? ''));
+      const miejsce = norm(String(fd.get('miejsce') ?? ''));
+      const osoba = norm(String(fd.get('osoba') ?? ''));
+      let n = 0;
+      for (const r of index) {
+        const text = norm(r.text);
+        let ok = q.every((w) => text.includes(w));
+        if (ok && typ) ok = r.t === typ;
+        if (ok && od) ok = r.y !== null && r.y >= od;
+        if (ok && dod) ok = r.y !== null && r.y <= dod;
+        if (ok && autor) ok = norm(r.a).includes(autor);
+        if (ok && miejsce) ok = norm(r.p).includes(miejsce);
+        if (ok && osoba) ok = r.o.some((x) => norm(x).includes(osoba));
+        const el = items.get(r.id);
+        if (el) el.hidden = !ok;
+        if (ok) n++;
+      }
+      count.textContent = `Zasobów: ${n}`;
+      empty.hidden = n > 0 || index.length === 0;
+      const params = new URLSearchParams();
+      for (const [k, v] of fd.entries()) if (String(v)) params.set(k, String(v));
+      history.replaceState(null, '', params.toString() ? `?${params}` : location.pathname);
+    };
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      run();
+    });
+    form.addEventListener('input', run);
+    form.addEventListener('reset', () => setTimeout(run, 0));
+    const params = new URLSearchParams(location.search);
+    params.forEach((v, k) => {
+      const f = form.elements.namedItem(k) as HTMLInputElement | null;
+      if (f) f.value = v;
+    });
+    if ([...params.keys()].length) run();
+  });
+</script>

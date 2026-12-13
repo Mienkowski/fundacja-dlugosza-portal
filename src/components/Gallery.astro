@@ -1,0 +1,193 @@
+---
+/**
+ * Galeria z filtrowaniem, powiększaniem (lightbox w <dialog>), przeglądaniem
+ * pełnoekranowym, opisami, datowaniem, autorami i prawami.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { Image, getImage } from 'astro:assets';
+import Icon from './Icon.astro';
+import Empty from './Empty.astro';
+import { galleryCategories } from '../lib/site';
+
+export interface Props {
+  entries: CollectionEntry<'galeria'>[];
+  showFilters?: boolean;
+  limit?: number;
+}
+const { entries, showFilters = true, limit } = Astro.props;
+const list = limit ? entries.slice(0, limit) : entries;
+const cats = Array.from(new Set(list.map((e) => e.data.category)));
+const items = await Promise.all(
+  list.map(async (e) => {
+    const full = await getImage({ src: e.data.image, width: 1800, format: 'webp' });
+    return { e, full: full.src };
+  }),
+);
+---
+
+<div data-gallery>
+  {
+    showFilters && cats.length > 1 && (
+      <div class="mb-8 flex flex-wrap gap-2" role="group" aria-label="Filtruj galerię">
+        <button type="button" data-cat="all" aria-pressed="true" class="g-filter rounded-sm border border-navy-900 bg-navy-900 px-3.5 py-1.5 text-sm font-semibold text-white">
+          Wszystkie
+        </button>
+        {cats.map((c) => (
+          <button type="button" data-cat={c} aria-pressed="false" class="g-filter rounded-sm border border-parchment-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-navy-900 hover:border-navy-900">
+            {galleryCategories[c]}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  {
+    items.length === 0 ? (
+      <Empty icon="image" title="Galeria jest w przygotowaniu" text="Fotografie i materiały filmowe pojawią się tutaj po ich zdigitalizowaniu i opisaniu." href="/archiwum-spoleczne" hrefLabel="Przekaż fotografię" />
+    ) : (
+      <ul class="columns-1 gap-5 sm:columns-2 lg:columns-3 [&>li]:mb-5 [&>li]:break-inside-avoid">
+        {items.map(({ e, full }, i) => (
+          <li class="reveal g-item" data-cat={e.data.category} style={`transition-delay:${Math.min(i, 8) * 50}ms`}>
+            <figure class="group">
+              <button
+                type="button"
+                class="g-open block w-full overflow-hidden rounded-sm bg-navy-900 text-left focus-visible:outline-gold-500"
+                data-index={i}
+                data-full={full}
+                data-title={e.data.title}
+                data-caption={e.data.caption ?? ''}
+                data-date={e.data.dateLabel ?? ''}
+                data-author={e.data.author ?? ''}
+                data-rights={e.data.rights ?? ''}
+                data-alt={e.data.alt}
+                data-video={e.data.videoUrl ?? ''}
+                aria-label={`Powiększ: ${e.data.title}`}
+              >
+                <Image src={e.data.image} alt={e.data.alt} widths={[400, 700, 1000]} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" class="w-full transition-transform duration-700 ease-out-expo group-hover:scale-[1.03]" />
+                {e.data.category === 'film' && (
+                  <span class="pointer-events-none absolute inset-0 flex items-center justify-center text-white">
+                    <Icon name="film" size={40} />
+                  </span>
+                )}
+              </button>
+              <figcaption class="mt-2.5">
+                <p class="font-semibold text-navy-900">{e.data.title}</p>
+                <p class="text-sm text-graphite-500">
+                  {[e.data.dateLabel, e.data.author && `fot. ${e.data.author}`].filter(Boolean).join(' · ')}
+                </p>
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  <p class="g-empty mt-6 text-graphite-500" hidden>Brak materiałów w tej kategorii.</p>
+
+  <dialog class="g-dialog m-auto h-[100dvh] w-screen max-w-none bg-navy-950/95 p-0 text-white backdrop:bg-navy-950/80" aria-label="Podgląd zdjęcia">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between px-4 py-3">
+        <p class="g-counter text-sm text-parchment-200/80"></p>
+        <div class="flex gap-1">
+          <button type="button" class="g-full inline-flex h-11 w-11 items-center justify-center rounded-sm hover:bg-white/10" aria-label="Pełny ekran"><Icon name="external" /></button>
+          <button type="button" class="g-share inline-flex h-11 w-11 items-center justify-center rounded-sm hover:bg-white/10" aria-label="Udostępnij"><Icon name="share" /></button>
+          <button type="button" class="g-close inline-flex h-11 w-11 items-center justify-center rounded-sm hover:bg-white/10" aria-label="Zamknij"><Icon name="close" size={24} /></button>
+        </div>
+      </div>
+      <div class="relative flex min-h-0 flex-1 items-center justify-center px-14">
+        <button type="button" class="g-prev absolute left-2 top-1/2 inline-flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Poprzednie"><Icon name="arrow-left" /></button>
+        <img class="g-img max-h-full max-w-full object-contain" alt="" />
+        <button type="button" class="g-next absolute right-2 top-1/2 inline-flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Następne"><Icon name="arrow-right" /></button>
+      </div>
+      <div class="px-6 py-4 text-sm">
+        <p class="g-title font-display text-xl"></p>
+        <p class="g-caption mt-1 text-parchment-200/85"></p>
+        <p class="g-meta mt-1 text-parchment-200/60"></p>
+        <a class="g-video mt-2 inline-flex items-center gap-1 text-gold-400 underline" href="/galeria" hidden target="_blank" rel="noopener">Zobacz materiał filmowy <Icon name="external" size={14} /></a>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
+    const dialog = root.querySelector<HTMLDialogElement>('.g-dialog')!;
+    const img = dialog.querySelector<HTMLImageElement>('.g-img')!;
+    const title = dialog.querySelector('.g-title')!;
+    const caption = dialog.querySelector('.g-caption')!;
+    const meta = dialog.querySelector('.g-meta')!;
+    const counter = dialog.querySelector('.g-counter')!;
+    const video = dialog.querySelector<HTMLAnchorElement>('.g-video')!;
+    const buttons = () => Array.from(root.querySelectorAll<HTMLButtonElement>('.g-item:not([hidden]) .g-open'));
+    let idx = 0;
+    const show = (i: number) => {
+      const list = buttons();
+      if (!list.length) return;
+      idx = (i + list.length) % list.length;
+      const b = list[idx];
+      img.src = b.dataset.full!;
+      img.alt = b.dataset.alt ?? '';
+      title.textContent = b.dataset.title ?? '';
+      caption.textContent = b.dataset.caption ?? '';
+      meta.textContent = [b.dataset.date, b.dataset.author && `fot. ${b.dataset.author}`, b.dataset.rights].filter(Boolean).join(' · ');
+      counter.textContent = `${idx + 1} / ${list.length}`;
+      video.hidden = !b.dataset.video;
+      if (b.dataset.video) video.href = b.dataset.video;
+    };
+    root.querySelectorAll<HTMLButtonElement>('.g-open').forEach((b) =>
+      b.addEventListener('click', () => {
+        show(buttons().indexOf(b));
+        dialog.showModal();
+      }),
+    );
+    dialog.querySelector('.g-close')?.addEventListener('click', () => dialog.close());
+    dialog.querySelector('.g-prev')?.addEventListener('click', () => show(idx - 1));
+    dialog.querySelector('.g-next')?.addEventListener('click', () => show(idx + 1));
+    dialog.querySelector('.g-full')?.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : dialog.requestFullscreen?.()));
+    dialog.querySelector('.g-share')?.addEventListener('click', () => {
+      const data = { title: title.textContent ?? '', url: location.href };
+      if (typeof navigator.share === 'function') navigator.share(data).catch(() => {});
+      else navigator.clipboard?.writeText(location.href);
+    });
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(idx - 1);
+      if (e.key === 'ArrowRight') show(idx + 1);
+    });
+    dialog.addEventListener('click', (e) => e.target === dialog && dialog.close());
+    let x0 = 0;
+    dialog.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+    dialog.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 50) show(dx > 0 ? idx - 1 : idx + 1);
+    });
+
+    const filters = root.querySelectorAll<HTMLButtonElement>('.g-filter');
+    const items = root.querySelectorAll<HTMLElement>('.g-item');
+    const empty = root.querySelector<HTMLElement>('.g-empty');
+    filters.forEach((f) =>
+      f.addEventListener('click', () => {
+        const cat = f.dataset.cat;
+        filters.forEach((o) => {
+          const on = o === f;
+          o.setAttribute('aria-pressed', String(on));
+          o.classList.toggle('bg-navy-900', on);
+          o.classList.toggle('text-white', on);
+          o.classList.toggle('border-navy-900', on);
+          o.classList.toggle('bg-white', !on);
+          o.classList.toggle('text-navy-900', !on);
+          o.classList.toggle('border-parchment-300', !on);
+        });
+        let n = 0;
+        items.forEach((it) => {
+          const show = cat === 'all' || it.dataset.cat === cat;
+          it.hidden = !show;
+          if (show) {
+            n++;
+            it.classList.add('is-visible');
+          }
+        });
+        if (empty) empty.hidden = n > 0;
+      }),
+    );
+  });
+</script>

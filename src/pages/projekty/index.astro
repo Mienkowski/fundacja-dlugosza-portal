@@ -1,0 +1,89 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import Empty from '../../components/Empty.astro';
+import { projectStatuses, projectCategories } from '../../lib/site';
+import { breadcrumbLd, collectionPageLd } from '../../lib/seo';
+
+const projects = (await getCollection('projekty', ({ data }) => !data.draft)).sort((a, b) => {
+  const order = { 'w-realizacji': 0, planowany: 1, zakonczony: 2 };
+  return order[a.data.status] - order[b.data.status] || (b.data.start?.getTime() ?? 0) - (a.data.start?.getTime() ?? 0);
+});
+const cats = Array.from(new Set(projects.map((p) => p.data.category)));
+const crumbs = [{ label: 'Projekty', href: '/projekty' }];
+const site = Astro.site ?? new URL('http://localhost:4321');
+---
+
+<Base title="Projekty i inicjatywy" description="Projekty Fundacji im. Ezechiela Długosza: realizowane, zakończone i planowane. Digitalizacja, edukacja, publikacje, badania, upamiętnienia." jsonLd={[breadcrumbLd(site, crumbs), collectionPageLd(site, { url: '/projekty', name: 'Projekty', description: 'Projekty realizowane, zakończone i planowane.' })]}>
+  <PageHeader title="Projekty i inicjatywy" eyebrow="Działalność" lead="Co robimy, z kim i z jakim skutkiem. Każdy projekt ma cele, harmonogram, rezultaty i partnerów." crumbs={crumbs} />
+  <section class="container-site py-14 md:py-20" data-projects>
+    {
+      projects.length === 0 ? (
+        <Empty icon="archive" title="Projekty w przygotowaniu" text="Pierwsze projekty zostaną opublikowane po zatwierdzeniu planu działań fundacji. Chcesz zaproponować inicjatywę lub zostać partnerem?" href="/wspolpraca" hrefLabel="Zostań partnerem" />
+      ) : (
+        <>
+          <div class="mb-10 flex flex-wrap gap-6">
+            <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtruj według statusu">
+              <span class="mr-1 text-sm font-semibold text-graphite-500">Status:</span>
+              <button type="button" data-filter="status" data-value="all" aria-pressed="true" class="p-filter rounded-sm border border-navy-900 bg-navy-900 px-3 py-1.5 text-sm font-semibold text-white">Wszystkie</button>
+              {Object.entries(projectStatuses)
+                .filter(([k]) => projects.some((p) => p.data.status === k))
+                .map(([k, v]) => (
+                  <button type="button" data-filter="status" data-value={k} aria-pressed="false" class="p-filter rounded-sm border border-parchment-300 bg-white px-3 py-1.5 text-sm font-semibold text-navy-900">{v}</button>
+                ))}
+            </div>
+            {cats.length > 1 && (
+              <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtruj według kategorii">
+                <span class="mr-1 text-sm font-semibold text-graphite-500">Kategoria:</span>
+                <button type="button" data-filter="category" data-value="all" aria-pressed="true" class="p-filter rounded-sm border border-navy-900 bg-navy-900 px-3 py-1.5 text-sm font-semibold text-white">Wszystkie</button>
+                {cats.map((c) => (
+                  <button type="button" data-filter="category" data-value={c} aria-pressed="false" class="p-filter rounded-sm border border-parchment-300 bg-white px-3 py-1.5 text-sm font-semibold text-navy-900">{projectCategories[c]}</button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+            {projects.map((p, i) => (
+              <ProjectCard entry={p} index={i} />
+            ))}
+          </div>
+          <p class="p-empty mt-8 text-graphite-500" hidden>Brak projektów spełniających kryteria.</p>
+        </>
+      )
+    }
+    <div class="mt-16 flex flex-wrap gap-3">
+      <a href="/wspolpraca#formularz" class="btn-primary">Zostań partnerem</a>
+      <a href="/wolontariat" class="btn-outline">Dołącz do inicjatywy</a>
+      <a href="/wesprzyj-fundacje" class="btn-outline">Wesprzyj projekt</a>
+    </div>
+  </section>
+  <script>
+    const root = document.querySelector<HTMLElement>('[data-projects]');
+    if (root) {
+      const state = { status: 'all', category: 'all' };
+      const cards = root.querySelectorAll<HTMLElement>('article[data-status]');
+      const empty = root.querySelector<HTMLElement>('.p-empty');
+      root.querySelectorAll<HTMLButtonElement>('.p-filter').forEach((b) =>
+        b.addEventListener('click', () => {
+          const key = b.dataset.filter as 'status' | 'category';
+          state[key] = b.dataset.value!;
+          root.querySelectorAll<HTMLButtonElement>(`.p-filter[data-filter="${key}"]`).forEach((o) => {
+            const on = o === b;
+            o.setAttribute('aria-pressed', String(on));
+            o.classList.toggle('bg-navy-900', on); o.classList.toggle('text-white', on); o.classList.toggle('border-navy-900', on);
+            o.classList.toggle('bg-white', !on); o.classList.toggle('text-navy-900', !on); o.classList.toggle('border-parchment-300', !on);
+          });
+          let n = 0;
+          cards.forEach((c) => {
+            const show = (state.status === 'all' || c.dataset.status === state.status) && (state.category === 'all' || c.dataset.category === state.category);
+            c.hidden = !show;
+            if (show) { n++; c.classList.add('is-visible'); }
+          });
+          if (empty) empty.hidden = n > 0;
+        }),
+      );
+    }
+  </script>
+</Base>

@@ -1,0 +1,33 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Timeline from '../components/Timeline.astro';
+import Empty from '../components/Empty.astro';
+import { breadcrumbLd, collectionPageLd } from '../lib/seo';
+
+const entries = await getCollection('osCzasu');
+const crumbs = [{ label: 'Oś czasu', href: '/os-czasu' }];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const unverified = entries.filter((e) => !e.data.verified).length;
+---
+
+<Base title="Oś czasu – patron, region, fundacja" description="Interaktywna oś czasu: życie Ezechiela Długosza, dzieje regionu i działania fundacji. Każde wydarzenie z datą, opisem, ilustracją i źródłem." jsonLd={[breadcrumbLd(site, crumbs), collectionPageLd(site, { url: '/os-czasu', name: 'Oś czasu', description: 'Chronologia życia patrona, dziejów regionu i działań fundacji.' })]}>
+  <PageHeader title="Oś czasu" eyebrow="Historia, którą warto poznać" lead="Chronologia życia patrona, dziejów regionu i działań fundacji. Każdy wpis ma wskazane źródło; wpisy niepotwierdzone w co najmniej dwóch źródłach oznaczamy jako wymagające weryfikacji." crumbs={crumbs} />
+  <section class="container-site py-14 md:py-20">
+    {
+      entries.length === 0 ? (
+        <Empty icon="timeline" title="Oś czasu jest w przygotowaniu" text="Wpisy pojawią się po opracowaniu źródeł." />
+      ) : (
+        <div class="max-w-5xl">
+          {unverified > 0 && (
+            <p class="mb-8 text-sm text-graphite-500">
+              {unverified} {unverified === 1 ? 'wpis oczekuje' : unverified < 5 ? 'wpisy oczekują' : 'wpisów oczekuje'} na weryfikację merytoryczną.
+            </p>
+          )}
+          <Timeline entries={entries} />
+        </div>
+      )
+    }
+  </section>
+</Base>

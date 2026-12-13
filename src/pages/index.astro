@@ -1,0 +1,327 @@
+---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import NewsCard from '../components/NewsCard.astro';
+import EventCard from '../components/EventCard.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import Timeline from '../components/Timeline.astro';
+import Gallery from '../components/Gallery.astro';
+import NewsletterForm from '../components/NewsletterForm.astro';
+import Pending from '../components/Pending.astro';
+import FormEnhance from '../components/FormEnhance.astro';
+import { getStronaGlowna, getUstawienia } from '../lib/cms';
+
+const sg = await getStronaGlowna();
+const u = await getUstawienia();
+
+const news = (await getCollection('aktualnosci', ({ data }) => !data.draft)).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const events = (await getCollection('wydarzenia', ({ data }) => !data.draft && data.start >= new Date())).sort((a, b) => a.data.start.getTime() - b.data.start.getTime());
+const projects = (await getCollection('projekty', ({ data }) => !data.draft)).sort((a, b) => (a.data.status === 'w-realizacji' ? -1 : 1));
+const timeline = await getCollection('osCzasu');
+const archive = await getCollection('archiwum');
+const publications = await getCollection('publikacje');
+const gallery = await getCollection('galeria');
+const partners = (await getCollection('partnerzy', ({ data }) => data.consent)).sort((a, b) => a.data.name.localeCompare(b.data.name, 'pl'));
+
+const timelineHighlights = [...timeline].sort((a, b) => a.data.sortDate.getTime() - b.data.sortDate.getTime()).slice(0, 4);
+const stats = [
+  { n: archive.length, label: 'zasobów w archiwum cyfrowym', href: '/archiwum-cyfrowe' },
+  { n: timeline.length, label: 'wydarzeń na osi czasu', href: '/os-czasu' },
+  { n: publications.length, label: 'opisanych publikacji', href: '/publikacje' },
+  { n: gallery.length, label: 'materiałów w galerii', href: '/galeria' },
+];
+
+const quickLinks = [
+  { title: 'O fundacji', text: 'Misja i wartości', href: '/o-fundacji', icon: 'users' as const },
+  { title: 'Nasz patron', text: 'Biografia i historia', href: '/ezechiel-dlugosz', icon: 'book' as const },
+  { title: 'Archiwum cyfrowe', text: 'Dokumenty i źródła', href: '/archiwum-cyfrowe', icon: 'archive' as const },
+  { title: 'Wydarzenia', text: 'Kalendarz spotkań', href: '/wydarzenia', icon: 'calendar' as const },
+];
+const heroImages = import.meta.glob<{ default: ImageMetadata }>('/src/assets/strona-glowna/*.{jpg,jpeg,png,webp,avif}', { eager: true });
+const heroFile = sg.heroImage?.split('/').pop();
+const heroSrc = heroFile ? Object.entries(heroImages).find(([k]) => k.endsWith('/' + heroFile))?.[1].default : undefined;
+---
+
+<Base title={`${u.name} – ${sg.heroTitle}`} titleRaw description={u.missionShort || sg.heroSubtitle || ''} transparentHeader alternates={[{ lang: 'pl', href: '/' }, { lang: 'en', href: '/en' }, { lang: 'x-default', href: '/' }]}>
+  <!-- HERO -->
+  <section class="relative -mt-[var(--header-h)] min-h-[100dvh] overflow-hidden bg-navy-950 text-parchment-100">
+    {
+      heroSrc ? (
+        <Image src={heroSrc} alt={sg.heroImageAlt ?? ''} widths={[800, 1400, 2200]} sizes="100vw" loading="eager" fetchpriority="high" class="absolute inset-0 h-full w-full object-cover opacity-70" />
+      ) : (
+        <div class="paper absolute inset-0 bg-[radial-gradient(ellipse_at_75%_35%,rgba(184,154,94,0.28),transparent_55%),linear-gradient(160deg,#0c1727_0%,#14243a_55%,#1c3350_100%)]" aria-hidden="true" />
+      )
+    }
+    <div class="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/70 to-navy-950/20" aria-hidden="true"></div>
+    <svg aria-hidden="true" class="absolute -right-24 bottom-0 hidden h-[80%] w-auto opacity-[0.07] lg:block" viewBox="0 0 400 600" fill="none" stroke="#B89A5E" stroke-width="1">
+      <rect x="40" y="40" width="320" height="520" /><rect x="60" y="60" width="280" height="480" />
+      <path d="M60 300h280M200 60v480" /><circle cx="200" cy="300" r="120" /><circle cx="200" cy="300" r="60" />
+    </svg>
+
+    <div class="container-site relative flex min-h-[100dvh] flex-col justify-end pb-24 pt-[calc(var(--header-h)+4rem)] lg:grid lg:grid-cols-12 lg:items-center lg:pb-16">
+      <div class="lg:col-span-8 xl:col-span-7">
+        <p class="eyebrow animate-fade-up !text-gold-400">{sg.heroEyebrow}</p>
+        <h1 class="animate-fade-up mt-5 !text-white [animation-delay:120ms]">
+          <span class="block font-sans text-base font-semibold uppercase tracking-[0.2em] text-parchment-200/85 md:text-lg">{u.name}</span>
+          <span class="mt-3 block text-5xl leading-[1.02] md:text-7xl xl:text-[5.5rem]">{sg.heroTitle}</span>
+        </h1>
+        <p class="animate-fade-up mt-7 max-w-xl text-lg leading-relaxed text-parchment-200/90 md:text-xl [animation-delay:240ms]">{sg.heroSubtitle}</p>
+        <div class="animate-fade-up mt-10 flex flex-wrap gap-3 [animation-delay:360ms]">
+          <a href="/ezechiel-dlugosz" class="btn-gold">Poznaj naszą historię</a>
+          <a href="/projekty" class="btn-outline-light">Odkryj nasze projekty</a>
+          <a href="/wesprzyj-fundacje" class="btn-primary"><Icon name="heart" size={18} /> Wesprzyj fundację</a>
+        </div>
+      </div>
+      {sg.heroImageCaption && <p class="absolute bottom-6 right-6 hidden text-xs text-parchment-200/60 lg:block">{sg.heroImageCaption}</p>}
+    </div>
+    <a href="#szybkie-linki" class="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1 text-xs uppercase tracking-[0.2em] text-parchment-200/70 hover:text-white md:flex" aria-label="Przewiń do treści">
+      Przewiń
+      <Icon name="arrow-down" size={18} class="animate-scroll-hint" />
+    </a>
+  </section>
+
+  <!-- SZYBKIE LINKI -->
+  <section id="szybkie-linki" class="relative z-10 -mt-12">
+    <div class="container-site">
+      <ul class="grid gap-px overflow-hidden rounded-sm border border-parchment-300 bg-parchment-300 shadow-soft sm:grid-cols-2 lg:grid-cols-4">
+        {
+          quickLinks.map((q, i) => (
+            <li class="reveal bg-parchment-50" style={`transition-delay:${i * 80}ms`}>
+              <a href={q.href} class="group flex h-full items-start gap-4 p-6 transition-colors hover:bg-gold-100/60">
+                <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-navy-900 text-gold-400">
+                  <Icon name={q.icon} size={22} />
+                </span>
+                <span>
+                  <span class="block font-display text-2xl font-semibold text-navy-900">{q.title}</span>
+                  <span class="block text-sm text-graphite-500">{q.text}</span>
+                  <span class="link-arrow mt-2 text-sm opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">Przejdź <Icon name="arrow-right" size={14} /></span>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- O FUNDACJI -->
+  <section class="py-24" aria-labelledby="o-fundacji-tytul">
+    <div class="container-site grid gap-12 lg:grid-cols-12">
+      <div class="reveal lg:col-span-5">
+        <p class="eyebrow">O fundacji</p>
+        <h2 id="o-fundacji-tytul" class="mt-3 text-4xl md:text-5xl">{sg.introTitle}</h2>
+        <div class="rule-gold mt-6"></div>
+      </div>
+      <div class="reveal lg:col-span-7 [transition-delay:120ms]">
+        <p class="text-xl leading-relaxed text-graphite-700">{sg.introText}</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="/o-fundacji" class="btn-primary">Poznaj fundację</a>
+          <a href="/o-fundacji#wartosci" class="btn-outline">Nasze wartości</a>
+          <a href="/o-fundacji/zespol" class="btn-outline">Poznaj nasz zespół</a>
+          <a href="/dokumenty-fundacji" class="btn-ghost">Dokumenty i sprawozdania</a>
+        </div>
+        <dl class="mt-12 grid grid-cols-2 gap-6 border-t border-parchment-300 pt-8 md:grid-cols-4">
+          {
+            stats.map((s) => (
+              <div>
+                <dt class="order-2 text-sm text-graphite-500">{s.label}</dt>
+                <dd class="font-display text-5xl font-semibold text-navy-900">
+                  <a href={s.href} class="hover:text-bordo-600">{s.n}</a>
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORIA / OŚ CZASU -->
+  <section class="paper border-y border-parchment-300 bg-parchment-100 py-24" aria-labelledby="historia-tytul">
+    <div class="container-site">
+      <SectionHeading eyebrow="Historia, którą warto poznać" title="Interaktywna oś czasu" text="Życie patrona, dzieje regionu i działania fundacji w jednej chronologii. Każdy wpis ma wskazane źródło i stan weryfikacji." href="/os-czasu" hrefLabel="Zobacz pełną oś czasu" />
+      <div class="mt-14 grid gap-12 lg:grid-cols-12">
+        <div class="lg:col-span-8">
+          <Timeline entries={timelineHighlights} showFilters={false} compact />
+        </div>
+        <aside class="reveal lg:col-span-4">
+          <div class="rounded-sm bg-navy-900 p-8 text-parchment-100">
+            <Icon name="quote" size={28} class="text-gold-400" />
+            <p class="mt-4 font-display text-2xl leading-snug">{u.slogan}</p>
+            <p class="mt-6 text-sm text-parchment-200/70">Hasło przewodnie fundacji</p>
+            <div class="mt-8 flex flex-col gap-2">
+              <a href="/ezechiel-dlugosz/biografia" class="btn-gold">Poznaj biografię</a>
+              <a href="/archiwum-cyfrowe" class="btn-outline-light">Przeglądaj źródła</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- AKTUALNOŚCI -->
+  <section class="py-24" aria-labelledby="aktualnosci-tytul">
+    <div class="container-site">
+      <SectionHeading eyebrow="Najnowsze" title="Aktualności" href="/aktualnosci" hrefLabel="Wszystkie aktualności" />
+      {
+        news.length === 0 ? (
+          <p class="mt-10 text-graphite-500">Brak opublikowanych aktualności.</p>
+        ) : (
+          <div class="mt-12 grid gap-12 lg:grid-cols-12">
+            <div class="lg:col-span-7">
+              <NewsCard entry={news[0]} featured />
+            </div>
+            <div class="grid gap-10 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+              {news.slice(1, 3).map((n, i) => (
+                <NewsCard entry={n} index={i + 1} />
+              ))}
+              {news.length === 1 && (
+                <div class="paper rounded-sm border border-dashed border-gold-500/60 p-6 text-sm text-graphite-700">
+                  Kolejne artykuły pojawią się wkrótce. Zapisz się do newslettera, aby ich nie przegapić.
+                </div>
+              )}
+            </div>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <!-- PROJEKTY I PUBLIKACJE -->
+  <section class="paper border-y border-parchment-300 bg-parchment-100 py-24" aria-labelledby="projekty-tytul">
+    <div class="container-site grid gap-16 lg:grid-cols-12">
+      <div class="lg:col-span-7">
+        <SectionHeading eyebrow="Działalność" title="Projekty i inicjatywy" href="/projekty" hrefLabel="Wszystkie projekty" />
+        {
+          projects.length === 0 ? (
+            <div class="mt-10">
+              <Pending kind="pending" title="Projekty w przygotowaniu" text="Pierwsze projekty fundacji zostaną opublikowane po zatwierdzeniu planu działań. Chcesz zaproponować inicjatywę? Skorzystaj z formularza współpracy." />
+              <a href="/wspolpraca" class="btn-outline mt-5">Dołącz do inicjatywy</a>
+            </div>
+          ) : (
+            <div class="mt-10 grid gap-10 sm:grid-cols-2">
+              {projects.slice(0, 2).map((p, i) => (
+                <ProjectCard entry={p} index={i} />
+              ))}
+            </div>
+          )
+        }
+      </div>
+      <div class="lg:col-span-5">
+        <SectionHeading eyebrow="Biblioteka" title="Publikacje" href="/publikacje" hrefLabel="Wszystkie publikacje" />
+        <ul class="mt-10 divide-y divide-parchment-300 border-y border-parchment-300">
+          {
+            publications.slice(0, 3).map((p) => (
+              <li class="reveal py-5">
+                <a href={`/publikacje/${p.id}`} class="group flex gap-5">
+                  <div class="w-16 shrink-0 overflow-hidden rounded-sm bg-navy-900 shadow-card">
+                    {p.data.cover ? <Image src={p.data.cover} alt="" widths={[128, 256]} sizes="4rem" class="aspect-[2/3] w-full object-cover" /> : <div class="flex aspect-[2/3] items-center justify-center text-gold-400"><Icon name="book" /></div>}
+                  </div>
+                  <div>
+                    <p class="text-sm text-graphite-500">{p.data.authors}{p.data.year ? ` · ${p.data.year}` : ''}</p>
+                    <p class="mt-1 font-display text-2xl font-semibold leading-tight text-navy-900 group-hover:text-bordo-600">{p.data.title}</p>
+                    {p.data.subtitle && <p class="text-graphite-700">{p.data.subtitle}</p>}
+                  </div>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- WYDARZENIA -->
+  <section class="py-24" aria-labelledby="wydarzenia-tytul">
+    <div class="container-site">
+      <SectionHeading eyebrow="Kalendarz" title="Nadchodzące wydarzenia" href="/wydarzenia" hrefLabel="Pełny kalendarz" />
+      {
+        events.length === 0 ? (
+          <div class="mt-10 grid gap-8 md:grid-cols-2">
+            <Pending kind="pending" title="Brak zaplanowanych wydarzeń" text="Terminy spotkań, wykładów i uroczystości ogłosimy w kalendarzu oraz w newsletterze." />
+            <div class="flex flex-col justify-center gap-2 sm:flex-row sm:items-center">
+              <a href="/wydarzenia/archiwum" class="btn-outline">Zobacz archiwum wydarzeń</a>
+            </div>
+          </div>
+        ) : (
+          <div class="mt-6 border-b border-parchment-300">
+            {events.slice(0, 3).map((e, i) => (
+              <EventCard entry={e} index={i} />
+            ))}
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <!-- SPOŁECZNE ARCHIWUM PAMIĘCI -->
+  <section class="paper relative overflow-hidden bg-bordo-700 py-24 text-parchment-100" aria-labelledby="archiwum-spoleczne-tytul">
+    <div class="pointer-events-none absolute inset-0 opacity-20" aria-hidden="true" style="background-image:repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,255,255,.06) 22px 23px)"></div>
+    <div class="container-site relative grid gap-10 lg:grid-cols-12 lg:items-center">
+      <div class="reveal lg:col-span-7">
+        <p class="eyebrow !text-gold-400">Społeczne archiwum pamięci</p>
+        <h2 id="archiwum-spoleczne-tytul" class="mt-3 text-4xl !text-white md:text-5xl">{sg.communityTitle}</h2>
+        <p class="mt-5 max-w-xl text-lg text-parchment-200/90">{sg.communityText}</p>
+      </div>
+      <div class="reveal flex flex-col gap-3 lg:col-span-5 lg:items-end [transition-delay:120ms]">
+        <a href="/archiwum-spoleczne" class="btn-gold w-full sm:w-auto">Przekaż materiały</a>
+        <div class="flex flex-wrap gap-2 lg:justify-end">
+          <a href="/archiwum-spoleczne#formularz" class="btn-outline-light !py-2 text-sm">Podziel się historią</a>
+          <a href="/archiwum-spoleczne#formularz" class="btn-outline-light !py-2 text-sm">Przekaż fotografię</a>
+          <a href="/archiwum-spoleczne#formularz" class="btn-outline-light !py-2 text-sm">Opowiedz wspomnienia</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALERIA -->
+  <section class="py-24" aria-labelledby="galeria-tytul">
+    <div class="container-site">
+      <SectionHeading eyebrow="Fotografie i dokumenty" title="Galeria historyczna" href="/galeria" hrefLabel="Cała galeria" />
+      <div class="mt-12">
+        <Gallery entries={gallery} showFilters={false} limit={6} />
+      </div>
+    </div>
+  </section>
+
+  <!-- PARTNERZY -->
+  <section class="paper border-y border-parchment-300 bg-parchment-100 py-20" aria-labelledby="partnerzy-tytul">
+    <div class="container-site">
+      <SectionHeading eyebrow="Współpraca" title="Partnerzy i instytucje współpracujące" href="/wspolpraca" hrefLabel="Zostań partnerem" />
+      {
+        partners.length === 0 ? (
+          <p class="mt-8 max-w-2xl text-graphite-700">Logotypy partnerów publikujemy wyłącznie za zgodą zainteresowanych instytucji. Jeśli reprezentujesz uczelnię, instytucję kultury, organizację pozarządową lub firmę – <a href="/wspolpraca#formularz" class="underline decoration-gold-400 underline-offset-4">zaproponuj współpracę</a>.</p>
+        ) : (
+          <ul class="mt-10 grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6">
+            {partners.map((p) => (
+              <li class="reveal flex items-center justify-center rounded-sm border border-parchment-300 bg-white p-5">
+                <a href={p.data.url ?? '/wspolpraca'} rel="noopener" target={p.data.url ? '_blank' : undefined} class="block" aria-label={p.data.name}>
+                  {p.data.logo ? <Image src={p.data.logo} alt={p.data.name} widths={[200, 400]} sizes="10rem" class="max-h-14 w-auto object-contain grayscale transition hover:grayscale-0" /> : <span class="font-display text-lg text-navy-900">{p.data.name}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+  </section>
+
+  <!-- NEWSLETTER -->
+  <section class="py-24" aria-labelledby="newsletter-tytul">
+    <div class="container-site grid gap-10 lg:grid-cols-12 lg:items-center">
+      <div class="reveal lg:col-span-6">
+        <p class="eyebrow">Dołącz do naszej społeczności</p>
+        <h2 id="newsletter-tytul" class="mt-3 text-4xl md:text-5xl">{sg.newsletterTitle}</h2>
+        <p class="mt-4 text-lg text-graphite-700">{sg.newsletterText}</p>
+      </div>
+      <div class="reveal paper rounded-sm border border-parchment-300 bg-parchment-100 p-8 lg:col-span-6 [transition-delay:120ms]">
+        <NewsletterForm />
+      </div>
+    </div>
+  </section>
+
+  <FormEnhance />
+</Base>

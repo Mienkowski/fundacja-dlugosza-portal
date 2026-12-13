@@ -1,0 +1,30 @@
+---
+/**
+ * Zaprojektowany „pusty stan” dla list bez wpisów.
+ */
+import Icon from './Icon.astro';
+import type { ComponentProps } from 'astro/types';
+export interface Props {
+  icon?: ComponentProps<typeof Icon>['name'];
+  title: string;
+  text: string;
+  href?: string;
+  hrefLabel?: string;
+}
+const { icon = 'archive', title, text, href, hrefLabel } = Astro.props;
+---
+
+<div class="paper rounded-sm border border-parchment-300 bg-parchment-100 px-6 py-14 text-center">
+  <span class="inline-flex h-14 w-14 items-center justify-center rounded-full bg-gold-100 text-gold-600">
+    <Icon name={icon} size={26} />
+  </span>
+  <h3 class="mt-5 text-2xl">{title}</h3>
+  <p class="mx-auto mt-2 max-w-md text-graphite-700">{text}</p>
+  {
+    href && (
+      <a href={href} class="btn-outline mt-6">
+        {hrefLabel}
+      </a>
+    )
+  }
+</div>

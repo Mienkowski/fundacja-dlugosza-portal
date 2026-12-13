@@ -1,0 +1,31 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Cover from './Cover.astro';
+import { projectStatuses, projectCategories } from '../lib/site';
+
+export interface Props {
+  entry: CollectionEntry<'projekty'>;
+  index?: number;
+}
+const { entry, index = 0 } = Astro.props;
+const { data } = entry;
+const href = `/projekty/${entry.id}`;
+const statusClass = {
+  planowany: 'bg-parchment-200 text-graphite-700',
+  'w-realizacji': 'bg-gold-200 text-navy-900',
+  zakonczony: 'bg-navy-100 text-navy-900',
+}[data.status];
+---
+
+<article class="group reveal flex flex-col" data-status={data.status} data-category={data.category} style={`transition-delay:${Math.min(index, 6) * 80}ms`}>
+  <a href={href} tabindex="-1" aria-hidden="true" class="block"><Cover image={data.cover} alt={data.coverAlt ?? ''} ratio="aspect-[3/2]" icon="archive" /></a>
+  <div class="flex flex-1 flex-col pt-5">
+    <p class="flex flex-wrap items-center gap-2 text-sm">
+      <span class:list={['rounded-sm px-2 py-0.5 font-semibold', statusClass]}>{projectStatuses[data.status]}</span>
+      <span class="text-graphite-500">{projectCategories[data.category]}</span>
+    </p>
+    <h3 class="mt-3 text-2xl"><a href={href} class="underline-offset-4 decoration-gold-400 hover:underline">{data.title}</a></h3>
+    <p class="mt-2 line-clamp-3 text-graphite-700">{data.summary}</p>
+    <a href={href} class="link-arrow mt-auto pt-4 text-sm">Zobacz projekt →</a>
+  </div>
+</article>

@@ -1,0 +1,54 @@
+---
+import { getCollection } from 'astro:content';
+import ContentPage from '../../components/ContentPage.astro';
+import Timeline from '../../components/Timeline.astro';
+import Icon from '../../components/Icon.astro';
+import { personLd } from '../../lib/seo';
+
+const timeline = await getCollection('osCzasu', ({ data }) => data.track === 'patron' || data.track === 'kontekst');
+const archive = (await getCollection('archiwum')).filter((a) => a.data.persons?.some((p) => /długosz/i.test(p)));
+const site = Astro.site ?? new URL('http://localhost:4321');
+const ld = personLd(site, {
+  name: 'Ezechiel Długosz',
+  url: '/ezechiel-dlugosz',
+  description: 'Patron Fundacji im. Ezechiela Długosza. Biografia w opracowaniu na podstawie zweryfikowanych źródeł.',
+});
+---
+
+<ContentPage slug="ezechiel-dlugosz" eyebrow="Patron fundacji" crumbs={[{ label: 'Patron', href: '/ezechiel-dlugosz' }]} jsonLd={[ld]}>
+  <div slot="aside">
+    <div class="rounded-sm border border-parchment-300 bg-parchment-100 p-6">
+      <p class="eyebrow">Odkrywaj</p>
+      <ul class="mt-4 space-y-2">
+        <li><a href="/ezechiel-dlugosz/biografia" class="link-arrow">Poznaj biografię <Icon name="arrow-right" size={16} /></a></li>
+        <li><a href="/historia-regionu" class="link-arrow">Odkryj historię regionu <Icon name="arrow-right" size={16} /></a></li>
+        <li><a href="/os-czasu" class="link-arrow">Zobacz oś czasu <Icon name="arrow-right" size={16} /></a></li>
+        <li><a href="/archiwum-cyfrowe?osoba=Długosz" class="link-arrow">Przeglądaj źródła <Icon name="arrow-right" size={16} /></a></li>
+      </ul>
+      <p class="mt-5 text-sm text-graphite-500">Materiały historyczne do pobrania pojawią się po uzgodnieniu praw do ich udostępnienia.</p>
+    </div>
+    {
+      archive.length > 0 && (
+        <div class="rounded-sm border border-parchment-300 bg-white p-6">
+          <p class="eyebrow">Źródła w archiwum</p>
+          <ul class="mt-3 space-y-2 text-sm">
+            {archive.slice(0, 5).map((a) => (
+              <li><a href={`/archiwum-cyfrowe/${a.id}`} class="underline decoration-gold-400 underline-offset-4 hover:text-bordo-600">{a.data.title}</a> <span class="font-mono text-graphite-500">{a.data.signature}</span></li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+  </div>
+
+  <section slot="after" class="paper border-t border-parchment-300 bg-parchment-100 py-16" aria-labelledby="patron-os-tytul">
+    <div class="container-site">
+      <p class="eyebrow">Chronologia</p>
+      <h2 id="patron-os-tytul" class="mt-2 text-3xl md:text-4xl">Oś czasu</h2>
+      <div class="mt-10 max-w-4xl">
+        <Timeline entries={timeline} showFilters={false} />
+      </div>
+      <a href="/os-czasu" class="btn-outline mt-8">Pełna oś czasu</a>
+    </div>
+  </section>
+</ContentPage>

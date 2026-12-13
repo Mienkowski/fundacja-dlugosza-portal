@@ -1,0 +1,44 @@
+---
+/**
+ * Formularz newslettera (double opt-in po stronie serwera – patrz
+ * src/pages/api/newsletter.ts). Działa bez JavaScript (POST + przekierowanie)
+ * i z JavaScript (komunikat w miejscu).
+ */
+export interface Props {
+  variant?: 'light' | 'dark';
+  compact?: boolean;
+}
+const { variant = 'light', compact = false } = Astro.props;
+const dark = variant === 'dark';
+---
+
+<form
+  action="/api/newsletter"
+  method="post"
+  class:list={['newsletter-form', compact ? 'flex flex-col gap-2 sm:flex-row' : 'space-y-3']}
+  data-js-form
+  novalidate
+>
+  <input type="hidden" name="typ" value="newsletter" />
+  <input type="hidden" name="powrot" value={Astro.url.pathname} />
+  <div class="hidden" aria-hidden="true"><label>Nie wypełniaj tego pola <input type="text" name="firma" tabindex="-1" autocomplete="off" /></label></div>
+  <div class="flex-1">
+    <label for={`nl-email-${compact ? 'c' : 'f'}`} class:list={['field-label', dark && '!text-parchment-100', compact && 'sr-only']}>Twój adres e-mail</label>
+    <input
+      id={`nl-email-${compact ? 'c' : 'f'}`}
+      type="email"
+      name="email"
+      required
+      autocomplete="email"
+      placeholder="Twój adres e-mail"
+      class:list={['field-input', dark && '!border-white/20 !bg-white/10 !text-white placeholder:!text-parchment-200/60 focus:!border-gold-400']}
+    />
+    <p class="field-error" data-error hidden></p>
+  </div>
+  <label class:list={['flex items-start gap-2 text-xs', dark ? 'text-parchment-200/80' : 'text-graphite-500', compact && 'sm:order-last sm:basis-full']}>
+    <input type="checkbox" name="zgoda" required class="mt-0.5" />
+    <span>Wyrażam zgodę na otrzymywanie newslettera. Zgodę można wycofać w każdej chwili. <a href="/polityka-prywatnosci" class="underline">Polityka prywatności</a>.</span>
+  </label>
+  <button type="submit" class:list={[dark ? 'btn-gold' : 'btn-primary', 'shrink-0']}>Dołącz do społeczności</button>
+  <p class:list={['text-sm', dark ? 'text-gold-400' : 'text-navy-900']} data-success hidden role="status"></p>
+</form>

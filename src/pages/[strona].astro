@@ -1,0 +1,20 @@
+---
+/**
+ * Strony treściowe z kolekcji „strony”, które nie mają dedykowanego pliku
+ * (np. polityka prywatności, regulaminy). Nowa strona dodana w CMS pojawia
+ * się automatycznie pod adresem /<slug>.
+ */
+import { getCollection } from 'astro:content';
+import ContentPage from '../components/ContentPage.astro';
+
+
+export async function getStaticPaths() {
+  const pages = await getCollection('strony');
+  const dedicatedIds = new Set(['o-fundacji', 'ezechiel-dlugosz', 'biografia', 'historia-regionu', 'stare-gardzienice']);
+  return pages.filter((p) => !dedicatedIds.has(p.id)).map((p) => ({ params: { strona: p.id }, props: { title: p.data.title } }));
+}
+const { strona } = Astro.params;
+const { title } = Astro.props;
+---
+
+<ContentPage slug={strona!} crumbs={[{ label: title, href: `/${strona}` }]} />

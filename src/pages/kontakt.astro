@@ -1,0 +1,129 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Field from '../components/Field.astro';
+import Honeypot from '../components/Honeypot.astro';
+import FormEnhance from '../components/FormEnhance.astro';
+import Icon from '../components/Icon.astro';
+import Pending from '../components/Pending.astro';
+import { getUstawienia, filled, formatAddress, socialLinks } from '../lib/cms';
+import { breadcrumbLd } from '../lib/seo';
+
+const u = await getUstawienia();
+const socials = socialLinks(u);
+const address = formatAddress(u);
+const hasCoords = typeof u.address?.lat === 'number' && typeof u.address?.lng === 'number';
+const crumbs = [{ label: 'Kontakt', href: '/kontakt' }];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const topics = [
+  { value: 'ogolne', label: 'Pytanie ogólne' },
+  { value: 'archiwum', label: 'Archiwum i materiały historyczne' },
+  { value: 'poprawka', label: 'Poprawka merytoryczna' },
+  { value: 'wspolpraca', label: 'Współpraca i partnerstwo' },
+  { value: 'media', label: 'Media i patronaty' },
+  { value: 'darowizny', label: 'Darowizny i wsparcie' },
+  { value: 'wolontariat', label: 'Wolontariat' },
+  { value: 'dostepnosc', label: 'Dostępność serwisu' },
+  { value: 'rodo', label: 'Dane osobowe (RODO)' },
+];
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: 'Kontakt',
+  url: new URL('/kontakt', site).toString(),
+  mainEntity: { '@id': `${site.origin}/#organization` },
+};
+---
+
+<Base title="Kontakt" description={`Skontaktuj się z ${u.name}: formularz kontaktowy, telefon, e-mail, adres siedziby, dane rejestrowe i mapa dojazdu.`} jsonLd={[breadcrumbLd(site, crumbs), ld]}>
+  <PageHeader title="Kontakt" eyebrow="Porozmawiajmy" lead="Pytania o patrona, materiały do archiwum, współpracę lub wsparcie – napisz, zadzwoń albo odwiedź nas." crumbs={crumbs} />
+  <section class="container-site grid gap-12 py-14 lg:grid-cols-12 md:py-20">
+    <div class="lg:col-span-5">
+      <h2 class="text-3xl">{u.name}</h2>
+      <address class="mt-6 space-y-4 not-italic">
+        <p class="flex gap-3"><Icon name="map-pin" class="mt-1 shrink-0 text-gold-600" /> <span>{address ?? <span class="text-graphite-500">Adres siedziby w przygotowaniu</span>}</span></p>
+        <p class="flex gap-3"><Icon name="phone" class="mt-1 shrink-0 text-gold-600" /> {filled(u.phone) ? <a href={`tel:${u.phone.replace(/\s/g, '')}`} class="underline-offset-4 hover:underline">{u.phone}</a> : <span class="text-graphite-500">Telefon w przygotowaniu</span>}</p>
+        <p class="flex gap-3"><Icon name="mail" class="mt-1 shrink-0 text-gold-600" /> {filled(u.email) ? <a href={`mailto:${u.email}`} class="underline-offset-4 hover:underline">{u.email}</a> : <span class="text-graphite-500">E-mail w przygotowaniu</span>}</p>
+      </address>
+      <div class="mt-6 flex flex-wrap gap-2">
+        {filled(u.phone) && <a href={`tel:${u.phone.replace(/\s/g, '')}`} class="btn-outline !py-2 text-sm"><Icon name="phone" size={16} /> Zadzwoń</a>}
+        {filled(u.email) && <a href={`mailto:${u.email}`} class="btn-outline !py-2 text-sm"><Icon name="mail" size={16} /> Napisz e-mail</a>}
+        {hasCoords && <a href={`https://www.openstreetmap.org/directions?to=${u.address!.lat},${u.address!.lng}`} rel="noopener" target="_blank" class="btn-outline !py-2 text-sm"><Icon name="route" size={16} /> Wyznacz trasę</a>}
+      </div>
+      {
+        (filled(u.krs) || filled(u.nip) || filled(u.regon)) && (
+          <dl class="mt-8 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            {filled(u.krs) && <><dt class="font-semibold">KRS</dt><dd>{u.krs}</dd></>}
+            {filled(u.nip) && <><dt class="font-semibold">NIP</dt><dd>{u.nip}</dd></>}
+            {filled(u.regon) && <><dt class="font-semibold">REGON</dt><dd>{u.regon}</dd></>}
+          </dl>
+        )
+      }
+      {
+        socials.length > 0 && (
+          <ul class="mt-8 flex gap-2" aria-label="Media społecznościowe">
+            {socials.map((s) => (
+              <li><a href={s.url} rel="noopener" target="_blank" class="inline-flex h-11 w-11 items-center justify-center rounded-sm border border-parchment-300 hover:bg-gold-100" aria-label={s.label}><Icon name={s.id} /></a></li>
+            ))}
+          </ul>
+        )
+      }
+      <div class="mt-10">
+        {
+          hasCoords ? (
+            <div class="paper overflow-hidden rounded-sm border border-parchment-300 bg-parchment-100" data-contact-map data-lat={u.address!.lat} data-lng={u.address!.lng}>
+              <div class="map-canvas h-72" role="application" aria-label="Mapa lokalizacji siedziby" />
+              <div class="map-gate flex h-72 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-graphite-700">
+                <p>Mapa korzysta z kafelków OpenStreetMap ładowanych z serwera zewnętrznego.</p>
+                <button type="button" class="map-load btn-outline !py-2">Pokaż mapę</button>
+              </div>
+            </div>
+          ) : (
+            <Pending kind="pending" compact text="Mapa lokalizacji pojawi się po wpisaniu adresu i współrzędnych siedziby w ustawieniach CMS." />
+          )
+        }
+      </div>
+    </div>
+
+    <div class="lg:col-span-7">
+      <form action="/api/formularz" method="post" class="paper grid gap-5 rounded-sm border border-parchment-300 bg-parchment-100 p-6 sm:grid-cols-2 md:p-8" data-js-form novalidate aria-labelledby="form-kontakt">
+        <h2 id="form-kontakt" class="text-3xl sm:col-span-2">Wyślij wiadomość</h2>
+        <input type="hidden" name="typ" value="kontakt" />
+        <Honeypot />
+        <Field name="imie" label="Imię i nazwisko" required autocomplete="name" />
+        <Field name="email" label="Adres e-mail" type="email" required autocomplete="email" />
+        <Field name="temat" label="Temat" type="select" required options={topics} class="sm:col-span-2" />
+        <Field name="tresc" label="Treść wiadomości" type="textarea" required rows={7} class="sm:col-span-2" />
+        <Field name="rodo" label="" type="checkbox" required class="sm:col-span-2">Wyrażam zgodę na przetwarzanie danych w celu udzielenia odpowiedzi. <a href="/polityka-prywatnosci" class="underline">Polityka prywatności</a>.</Field>
+        <div class="sm:col-span-2"><button type="submit" class="btn-primary"><Icon name="mail" size={18} /> Wyślij wiadomość</button></div>
+        <p class="field-error sm:col-span-2" data-error hidden></p>
+        <p class="rounded-sm bg-gold-100 p-4 text-navy-900 sm:col-span-2" data-success hidden role="status" tabindex="-1"></p>
+      </form>
+    </div>
+  </section>
+  <FormEnhance />
+  <script>
+    const box = document.querySelector<HTMLElement>('[data-contact-map]');
+    if (box) {
+      const gate = box.querySelector<HTMLElement>('.map-gate')!;
+      const canvas = box.querySelector<HTMLElement>('.map-canvas')!;
+      canvas.hidden = true;
+      let loaded = false;
+      const load = async () => {
+        if (loaded) return;
+        loaded = true;
+        gate.hidden = true;
+        canvas.hidden = false;
+        const L = (await import('leaflet')).default;
+        await import('leaflet/dist/leaflet.css');
+        const lat = Number(box.dataset.lat), lng = Number(box.dataset.lng);
+        const map = L.map(canvas, { scrollWheelZoom: false }).setView([lat, lng], 15);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+        L.marker([lat, lng], { icon: L.divIcon({ className: '', html: '<span style="display:block;width:16px;height:16px;border-radius:50%;background:#702B36;border:3px solid #F5F1E8"></span>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(map);
+      };
+      box.querySelector('.map-load')?.addEventListener('click', load);
+      if ((window as any).fedConsent?.().media) load();
+      window.addEventListener('fed:consent', (e: any) => e.detail?.media && load());
+    }
+  </script>
+</Base>

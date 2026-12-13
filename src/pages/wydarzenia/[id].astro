@@ -1,0 +1,104 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import Field from '../../components/Field.astro';
+import Honeypot from '../../components/Honeypot.astro';
+import FormEnhance from '../../components/FormEnhance.astro';
+import Icon from '../../components/Icon.astro';
+import { eventTypes, formatDateTime, formatDate, formatTime } from '../../lib/site';
+import { breadcrumbLd, eventLd } from '../../lib/seo';
+
+export async function getStaticPaths() {
+  const events = await getCollection('wydarzenia', ({ data }) => !data.draft);
+  return events.map((e) => ({ params: { id: e.id }, props: { e } }));
+}
+const { e } = Astro.props;
+const { Content } = await render(e);
+const url = `/wydarzenia/${e.id}`;
+const past = (e.data.end ?? e.data.start) < new Date();
+const crumbs = [
+  { label: 'Wydarzenia', href: '/wydarzenia' },
+  { label: e.data.title, href: url },
+];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const fmtG = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const googleUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.data.title)}&dates=${fmtG(e.data.start)}/${fmtG(e.data.end ?? new Date(e.data.start.getTime() + 2 * 3600e3))}&details=${encodeURIComponent(e.data.excerpt + '\n' + new URL(url, site))}&location=${encodeURIComponent([e.data.location?.name, e.data.location?.address].filter(Boolean).join(', '))}`;
+---
+
+<Base
+  title={e.data.seo?.title || e.data.title}
+  description={e.data.seo?.description || e.data.excerpt}
+  type="article"
+  image={e.data.cover?.src}
+  imageAlt={e.data.coverAlt}
+  noindex={!!e.data.seo?.noindex}
+  jsonLd={[
+    breadcrumbLd(site, crumbs),
+    eventLd(site, { url, name: e.data.title, description: e.data.excerpt, start: e.data.start, end: e.data.end, locationName: e.data.location?.name, address: e.data.location?.address, online: e.data.location?.online, onlineUrl: e.data.location?.url, organizer: e.data.organizer, image: e.data.cover?.src }),
+  ]}
+>
+  <PageHeader title={e.data.title} eyebrow={eventTypes[e.data.type]} lead={e.data.excerpt} crumbs={crumbs} image={e.data.cover} imageAlt={e.data.coverAlt} />
+  <section class="container-site grid gap-12 py-14 lg:grid-cols-12 md:py-20">
+    <article class="lg:col-span-8">
+      {past && <p class="mb-6 rounded-sm bg-parchment-200 px-4 py-2 text-sm font-semibold text-graphite-700">To wydarzenie już się odbyło.</p>}
+      <div class="prose-site"><Content /></div>
+      {
+        e.data.program?.length ? (
+          <section class="mt-12">
+            <h2 class="text-3xl">Program</h2>
+            <ol class="mt-4 divide-y divide-parchment-300 border-y border-parchment-300">
+              {e.data.program.map((p) => (
+                <li class="flex gap-5 py-3"><span class="w-16 shrink-0 font-mono text-sm text-gold-600">{p.time}</span><span>{p.title}</span></li>
+              ))}
+            </ol>
+          </section>
+        ) : null
+      }
+      {
+        !past && (
+          <section id="rejestracja" class="mt-12 rounded-sm border border-parchment-300 bg-parchment-100 p-6 md:p-8">
+            <h2 class="text-3xl">Zarejestruj się</h2>
+            {e.data.registrationUrl ? (
+              <a href={e.data.registrationUrl} rel="noopener" target="_blank" class="btn-primary mt-4">Przejdź do rejestracji <Icon name="external" size={16} /></a>
+            ) : (
+              <form action="/api/formularz" method="post" class="mt-5 grid gap-4 sm:grid-cols-2" data-js-form novalidate>
+                <input type="hidden" name="typ" value="wydarzenie" />
+                <input type="hidden" name="wydarzenie" value={e.id} />
+                <Honeypot />
+                <Field name="imie" label="Imię i nazwisko" required autocomplete="name" />
+                <Field name="email" label="Adres e-mail" type="email" required autocomplete="email" />
+                <Field name="osoby" label="Liczba osób" type="number" help="Maksymalnie 10." />
+                <Field name="uwagi" label="Uwagi (np. potrzeby w zakresie dostępności)" type="textarea" rows={3} class="sm:col-span-2" />
+                <Field name="rodo" label="" type="checkbox" required class="sm:col-span-2">Wyrażam zgodę na przetwarzanie danych w celu obsługi rejestracji. <a href="/polityka-prywatnosci" class="underline">Polityka prywatności</a>.</Field>
+                <div class="sm:col-span-2"><button type="submit" class="btn-primary">Zarejestruj się</button></div>
+                <p class="field-error sm:col-span-2" data-error hidden />
+                <p class="text-navy-900 sm:col-span-2" data-success hidden role="status" tabindex="-1" />
+              </form>
+            )}
+          </section>
+        )
+      }
+      <div class="mt-10"><ShareButtons url={url} title={e.data.title} /></div>
+    </article>
+    <aside class="space-y-6 lg:col-span-4">
+      <div class="rounded-sm bg-navy-900 p-6 text-parchment-100">
+        <p class="eyebrow !text-gold-400">Kiedy i gdzie</p>
+        <dl class="mt-4 space-y-3 text-sm">
+          <div class="flex gap-3"><dt><Icon name="calendar" class="text-gold-400" /></dt><dd><span class="font-semibold text-white">{formatDate(e.data.start)}</span><br />{formatTime(e.data.start)}{e.data.end ? ` – ${e.data.end.toDateString() === e.data.start.toDateString() ? formatTime(e.data.end) : formatDateTime(e.data.end)}` : ''}</dd></div>
+          {e.data.location?.online ? <div class="flex gap-3"><dt><Icon name="globe" class="text-gold-400" /></dt><dd>Wydarzenie online{e.data.location.url && <><br /><a href={e.data.location.url} class="underline">Link do transmisji</a></>}</dd></div> : (e.data.location?.name || e.data.location?.address) && <div class="flex gap-3"><dt><Icon name="map-pin" class="text-gold-400" /></dt><dd><span class="font-semibold text-white">{e.data.location.name}</span>{e.data.location.address && <><br />{e.data.location.address}</>}</dd></div>}
+          {e.data.organizer && <div class="flex gap-3"><dt><Icon name="users" class="text-gold-400" /></dt><dd>{e.data.organizer}</dd></div>}
+        </dl>
+        <div class="mt-6 flex flex-col gap-2">
+          <a href={`/wydarzenia/${e.id}.ics`} class="btn-gold" download><Icon name="download" size={18} /> Dodaj do kalendarza (ICS)</a>
+          <a href={googleUrl} rel="noopener" target="_blank" class="btn-outline-light text-sm">Kalendarz Google</a>
+          {!past && !e.data.registrationUrl && <a href="#rejestracja" class="btn-outline-light text-sm">Zarejestruj się</a>}
+        </div>
+      </div>
+      <a href="/wydarzenia" class="link-arrow"><Icon name="arrow-left" size={16} /> Wszystkie wydarzenia</a>
+      <a href="/wydarzenia/archiwum" class="link-arrow block">Archiwum wydarzeń <Icon name="arrow-right" size={16} /></a>
+    </aside>
+  </section>
+  <FormEnhance />
+</Base>

@@ -1,0 +1,29 @@
+---
+/**
+ * Sygnet i logotyp fundacji. Docelowe logo (jeśli fundacja je posiada)
+ * należy podmienić tutaj oraz w public/logo.svg i public/favicon.svg.
+ */
+export interface Props {
+  variant?: 'dark' | 'light';
+  compact?: boolean;
+  class?: string;
+}
+const { variant = 'dark', compact = false, class: className = '' } = Astro.props;
+const text = variant === 'light' ? 'text-white' : 'text-navy-900';
+const sub = variant === 'light' ? 'text-gold-400' : 'text-gold-600';
+---
+
+<span class:list={['inline-flex items-center gap-3', className]}>
+  <svg aria-hidden="true" width="44" height="44" viewBox="0 0 64 64" class="shrink-0">
+    <rect x="2" y="2" width="60" height="60" rx="4" fill="#14243A" />
+    <rect x="6" y="6" width="52" height="52" rx="2" fill="none" stroke="#B89A5E" stroke-width="1.5" />
+    <path d="M18 18h14c8 0 13 5.5 13 14s-5 14-13 14H18V18Zm6 5v18h7.5c5 0 8-3.5 8-9s-3-9-8-9H24Z" fill="#F5F1E8" />
+    <path d="M14 48h36" stroke="#B89A5E" stroke-width="1.5" stroke-linecap="round" />
+  </svg>
+  <span class="flex flex-col leading-none">
+    <span class:list={['font-display text-[1.35rem] font-semibold tracking-tight', text]}>Fundacja</span>
+    <span class:list={['font-sans text-[0.68rem] font-semibold uppercase tracking-[0.2em]', sub, compact && 'sr-only']}>
+      im. Ezechiela Długosza
+    </span>
+  </span>
+</span>

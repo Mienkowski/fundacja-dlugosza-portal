@@ -1,0 +1,79 @@
+---
+/**
+ * Interaktywna mapa dziedzictwa (Leaflet + OpenStreetMap). Kafelki mapy
+ * pochodzą z serwera zewnętrznego, dlatego mapa ładuje się dopiero po
+ * zgodzie na „media zewnętrzne” lub po kliknięciu przycisku. Lista miejsc
+ * poniżej jest zawsze dostępna (także bez JavaScript).
+ */
+import type { CollectionEntry } from 'astro:content';
+import Icon from './Icon.astro';
+import { placeKinds } from '../lib/site';
+
+export interface Props {
+  places: CollectionEntry<'miejsca'>[];
+  height?: string;
+}
+const { places, height = 'h-[32rem]' } = Astro.props;
+const points = places.map((p) => ({
+  id: p.id,
+  name: p.data.name,
+  kind: placeKinds[p.data.kind],
+  lat: p.data.lat,
+  lng: p.data.lng,
+  period: p.data.period ?? '',
+  verified: p.data.verified,
+  href: `/mapa-dziedzictwa/${p.id}`,
+}));
+---
+
+<div data-map class="relative" data-points={JSON.stringify(points)}>
+  <div class:list={['paper relative overflow-hidden rounded-sm border border-parchment-300 bg-parchment-100', height]}>
+    <div class="map-canvas absolute inset-0" aria-label="Mapa miejsc dziedzictwa" role="application"></div>
+    <div class="map-gate absolute inset-0 flex flex-col items-center justify-center gap-4 bg-parchment-100/95 p-6 text-center">
+      <span class="inline-flex h-14 w-14 items-center justify-center rounded-full bg-gold-100 text-gold-600"><Icon name="map" size={26} /></span>
+      <p class="max-w-md text-graphite-700">Mapa korzysta z kafelków OpenStreetMap ładowanych z serwera zewnętrznego. Kliknij, aby ją wyświetlić (adres IP zostanie przekazany do OpenStreetMap).</p>
+      <button type="button" class="map-load btn-primary">Załaduj mapę</button>
+    </div>
+  </div>
+  <p class="mt-2 text-xs text-graphite-500">Mapa: © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank" class="underline">OpenStreetMap</a>. Współrzędne miejsc oznaczonych „do weryfikacji” mogą wymagać korekty.</p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-map]').forEach((root) => {
+    const points = JSON.parse(root.dataset.points ?? '[]') as { name: string; kind: string; lat: number; lng: number; period: string; verified: boolean; href: string }[];
+    const gate = root.querySelector<HTMLElement>('.map-gate')!;
+    const canvas = root.querySelector<HTMLElement>('.map-canvas')!;
+    let loaded = false;
+    const load = async () => {
+      if (loaded) return;
+      loaded = true;
+      gate.hidden = true;
+      const L = (await import('leaflet')).default;
+      await import('leaflet/dist/leaflet.css');
+      const map = L.map(canvas, { scrollWheelZoom: false });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(map);
+      const icon = L.divIcon({
+        className: '',
+        html: '<span style="display:block;width:16px;height:16px;border-radius:50%;background:#702B36;border:3px solid #F5F1E8;box-shadow:0 2px 8px rgba(20,36,58,.4)"></span>',
+        iconSize: [16, 16],
+        iconAnchor: [8, 8],
+      });
+      const markers = points.map((p) =>
+        L.marker([p.lat, p.lng], { icon, title: p.name })
+          .addTo(map)
+          .bindPopup(
+            `<strong style="font-family:Cormorant Garamond,serif;font-size:1.15rem">${p.name}</strong><br><span style="color:#6b6b6b">${p.kind}${p.period ? ' · ' + p.period : ''}</span>${p.verified ? '' : '<br><em style="color:#9a7d44">wymaga weryfikacji</em>'}<br><a href="${p.href}" style="color:#702B36;font-weight:600">Zobacz opis →</a>`,
+          ),
+      );
+      if (markers.length) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.3));
+      else map.setView([51.9, 21.2], 7);
+    };
+    root.querySelector('.map-load')?.addEventListener('click', load);
+    const consent = (window as any).fedConsent?.();
+    if (consent?.media) load();
+    window.addEventListener('fed:consent', (e: any) => e.detail?.media && load());
+  });
+</script>

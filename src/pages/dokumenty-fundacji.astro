@@ -1,0 +1,99 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Pending from '../components/Pending.astro';
+import Icon from '../components/Icon.astro';
+import { getUstawienia, filled, formatAddress } from '../lib/cms';
+import { documentTypes, formatDate, organLabels } from '../lib/site';
+import { breadcrumbLd } from '../lib/seo';
+
+const u = await getUstawienia();
+const docs = (await getCollection('dokumenty', ({ data }) => data.published)).sort((a, b) => (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0));
+const team = (await getCollection('zespol')).sort((a, b) => a.data.order - b.data.order);
+const crumbs = [{ label: 'Dokumenty i sprawozdania', href: '/dokumenty-fundacji' }];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const address = formatAddress(u);
+const registry: [string, string | null | undefined][] = [
+  ['Pełna nazwa', u.name],
+  ['Adres siedziby', address],
+  ['KRS', u.krs],
+  ['NIP', u.nip],
+  ['REGON', u.regon],
+  ['Rok założenia', u.founded],
+  ['Status OPP', u.oppStatus ? 'tak' : null],
+];
+---
+
+<Base title="Dokumenty i sprawozdania" description="Statut, dane rejestrowe (KRS, NIP, REGON), skład organów, sprawozdania merytoryczne i finansowe, regulaminy i polityki Fundacji im. Ezechiela Długosza." jsonLd={[breadcrumbLd(site, crumbs)]}>
+  <PageHeader title="Dokumenty i sprawozdania" eyebrow="Transparentność" lead="Publikujemy wyłącznie dokumenty zweryfikowane i przeznaczone do publicznego udostępnienia." crumbs={crumbs} />
+  <section class="container-site grid gap-12 py-14 lg:grid-cols-12 md:py-20">
+    <div class="lg:col-span-8">
+      <h2 class="text-3xl">Dane rejestrowe</h2>
+      {
+        registry.some(([, v]) => filled(v ?? null)) ? (
+          <dl class="mt-5 divide-y divide-parchment-300 border-y border-parchment-300 text-sm">
+            {registry.filter(([, v]) => filled(v ?? null)).map(([k, v]) => <div class="grid gap-1 py-2.5 sm:grid-cols-[11rem_1fr]"><dt class="font-semibold text-navy-900">{k}</dt><dd class="text-graphite-700">{v}</dd></div>)}
+          </dl>
+        ) : (
+          <Pending class="mt-5" kind="pending" text="Dane rejestrowe (KRS, NIP, REGON, adres siedziby) zostaną opublikowane po weryfikacji z odpisem z Krajowego Rejestru Sądowego." />
+        )
+      }
+
+      <h2 class="mt-14 text-3xl">Skład organów</h2>
+      {
+        team.length ? (
+          <ul class="mt-5 divide-y divide-parchment-300 border-y border-parchment-300 text-sm">
+            {team.map((m) => <li class="grid gap-1 py-2.5 sm:grid-cols-[11rem_1fr]"><span class="font-semibold text-navy-900">{organLabels[m.data.organ]}</span><span>{m.data.name} – {m.data.role}</span></li>)}
+          </ul>
+        ) : (
+          <Pending class="mt-5" kind="pending" text="Skład zarządu i rady fundacji zostanie opublikowany po weryfikacji z dokumentami rejestrowymi." />
+        )
+      }
+
+      <h2 class="mt-14 text-3xl">Dokumenty do pobrania</h2>
+      {
+        docs.length === 0 ? (
+          <Pending class="mt-5" kind="pending" text="Statut, sprawozdania merytoryczne i finansowe oraz regulaminy pojawią się po ich zatwierdzeniu i oznaczeniu w panelu CMS jako przeznaczone do publikacji." />
+        ) : (
+          Object.entries(documentTypes)
+            .filter(([k]) => docs.some((d) => d.data.type === k))
+            .map(([k, v]) => (
+              <div class="mt-6">
+                <h3 class="eyebrow">{v}</h3>
+                <ul class="mt-2 divide-y divide-parchment-300 border-y border-parchment-300">
+                  {docs
+                    .filter((d) => d.data.type === k)
+                    .map((d) => (
+                      <li class="flex items-center justify-between gap-4 py-3">
+                        <div>
+                          <p class="font-semibold text-navy-900">{d.data.title}</p>
+                          <p class="text-sm text-graphite-500">{[d.data.date && formatDate(d.data.date), d.data.description].filter(Boolean).join(' · ')}</p>
+                        </div>
+                        {d.data.file && <a href={d.data.file} class="btn-outline shrink-0 !py-2 text-sm" download><Icon name="download" size={16} /> Pobierz</a>}
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            ))
+        )
+      }
+    </div>
+    <aside class="lg:col-span-4">
+      <div class="rounded-sm border border-parchment-300 bg-parchment-100 p-6">
+        <p class="eyebrow">Zasady finansowania</p>
+        <p class="mt-3 text-sm text-graphite-700">Fundacja finansuje działalność z darowizn osób prywatnych i instytucji, dotacji oraz sponsoringu. Środki są przeznaczane wyłącznie na cele statutowe; roczne sprawozdania publikujemy na tej stronie.</p>
+        <p class="eyebrow mt-6">Polityki i regulaminy</p>
+        <ul class="mt-3 space-y-2 text-sm">
+          <li><a href="/polityka-prywatnosci" class="link-arrow">Polityka prywatności <Icon name="arrow-right" size={14} /></a></li>
+          <li><a href="/polityka-cookies" class="link-arrow">Polityka cookies <Icon name="arrow-right" size={14} /></a></li>
+          <li><a href="/regulamin-archiwum-spolecznego" class="link-arrow">Regulamin archiwum społecznego <Icon name="arrow-right" size={14} /></a></li>
+          <li><a href="/deklaracja-dostepnosci" class="link-arrow">Deklaracja dostępności <Icon name="arrow-right" size={14} /></a></li>
+        </ul>
+        <p class="eyebrow mt-6">Kontakt</p>
+        <p class="mt-2 text-sm text-graphite-700">{filled(u.email) ? <a href={`mailto:${u.email}`} class="underline">{u.email}</a> : 'Adres e-mail w przygotowaniu'}{filled(u.phone) && <><br />{u.phone}</>}</p>
+        <a href="/kontakt" class="btn-outline mt-4 w-full">Formularz kontaktowy</a>
+      </div>
+    </aside>
+  </section>
+</Base>

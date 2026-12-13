@@ -1,0 +1,31 @@
+---
+/**
+ * Lista źródeł informacji pod artykułem (E-E-A-T, cytowalność).
+ */
+export interface Props {
+  sources?: { opis: string; url?: string | null }[] | null;
+  title?: string;
+}
+const { sources, title = 'Źródła' } = Astro.props;
+---
+
+{
+  sources && sources.length > 0 && (
+    <section class="mt-10 border-t border-parchment-300 pt-6" aria-labelledby="zrodla-naglowek">
+      <h2 id="zrodla-naglowek" class="eyebrow !text-navy-900">{title}</h2>
+      <ol class="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-graphite-700">
+        {sources.map((s) => (
+          <li>
+            {s.url ? (
+              <a href={s.url} rel="noopener" target="_blank" class="underline decoration-gold-400 underline-offset-4 hover:text-navy-900">
+                {s.opis}
+              </a>
+            ) : (
+              s.opis
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}

@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Field from '../components/Field.astro';
+import Honeypot from '../components/Honeypot.astro';
+import FormEnhance from '../components/FormEnhance.astro';
+import Icon from '../components/Icon.astro';
+import { breadcrumbLd } from '../lib/seo';
+
+const crumbs = [{ label: 'Wolontariat', href: '/wolontariat' }];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const areas = [
+  { id: 'digitalizacja', title: 'Digitalizacja dokumentów', text: 'Skanowanie, opisywanie i katalogowanie materiałów archiwalnych.', icon: 'archive' as const },
+  { id: 'badania', title: 'Badania historyczne', text: 'Kwerendy archiwalne, opracowywanie biogramów, weryfikacja źródeł.', icon: 'book' as const },
+  { id: 'wydarzenia', title: 'Organizacja wydarzeń', text: 'Wykłady, wystawy, uroczystości – logistyka i obsługa gości.', icon: 'calendar' as const },
+  { id: 'fotografia', title: 'Fotografia', text: 'Dokumentacja wydarzeń i miejsc, zdjęcia „dziś” do porównań dawniej i dziś.', icon: 'image' as const },
+  { id: 'edukacja', title: 'Edukacja', text: 'Lekcje i warsztaty historyczne, materiały dla szkół.', icon: 'users' as const },
+  { id: 'komunikacja', title: 'Komunikacja', text: 'Redakcja tekstów, media społecznościowe, newsletter.', icon: 'share' as const },
+  { id: 'technologie', title: 'Rozwój technologiczny', text: 'Rozwój portalu, archiwum cyfrowego, narzędzi OCR i wyszukiwania.', icon: 'sliders' as const },
+  { id: 'administracja', title: 'Wsparcie administracyjne', text: 'Dokumentacja, sprawozdawczość, obsługa biura.', icon: 'document' as const },
+];
+---
+
+<Base title="Wolontariat" description="Zostań wolontariuszem Fundacji im. Ezechiela Długosza: digitalizacja, badania historyczne, wydarzenia, fotografia, edukacja, komunikacja, technologie, administracja." jsonLd={[breadcrumbLd(site, crumbs)]}>
+  <PageHeader title="Wolontariat" eyebrow="Dołącz do zespołu" lead="Każda godzina pracy przy skanerze, w archiwum czy na wydarzeniu przybliża nas do ocalenia kolejnej historii. Wybierz obszar, w którym chcesz pomagać." crumbs={crumbs}>
+    <a href="#formularz" class="btn-primary mt-8">Zostań wolontariuszem</a>
+  </PageHeader>
+
+  <section class="container-site py-14 md:py-20">
+    <h2 class="text-3xl md:text-4xl">Obszary wolontariatu</h2>
+    <ul class="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        areas.map((a, i) => (
+          <li class="reveal" style={`transition-delay:${i * 60}ms`}>
+            <span class="inline-flex h-11 w-11 items-center justify-center rounded-sm bg-navy-900 text-gold-400"><Icon name={a.icon} size={22} /></span>
+            <h3 class="mt-4 text-2xl">{a.title}</h3>
+            <p class="mt-1 text-graphite-700">{a.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section id="formularz" class="paper border-y border-parchment-300 bg-parchment-100 py-14 md:py-20" aria-labelledby="form-tytul">
+    <div class="container-site grid gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-4">
+        <h2 id="form-tytul" class="text-3xl md:text-4xl">Formularz zgłoszeniowy</h2>
+        <p class="mt-4 text-graphite-700">Po otrzymaniu zgłoszenia umówimy rozmowę, ustalimy zakres współpracy i podpiszemy porozumienie wolontariackie. Wolontariat jest nieodpłatny; fundacja zapewnia ubezpieczenie NNW i materiały do pracy.</p>
+      </div>
+      <form action="/api/formularz" method="post" class="grid gap-5 lg:col-span-8 sm:grid-cols-2" data-js-form novalidate>
+        <input type="hidden" name="typ" value="wolontariat" />
+        <Honeypot />
+        <Field name="imie" label="Imię i nazwisko" required autocomplete="name" />
+        <Field name="email" label="Adres e-mail" type="email" required autocomplete="email" />
+        <Field name="telefon" label="Telefon (opcjonalnie)" type="tel" autocomplete="tel" />
+        <Field name="dostepnosc" label="Dostępność" placeholder="np. weekendy, 2–3 godz. tygodniowo" />
+        <fieldset class="sm:col-span-2">
+          <legend class="field-label">Obszary, w których chcesz pomagać <span class="text-bordo-600">*</span></legend>
+          <div class="grid gap-2 sm:grid-cols-2">
+            {areas.map((a) => <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="obszary" value={a.id} class="mt-1" /> {a.title}</label>)}
+          </div>
+          <p class="field-error" data-error hidden></p>
+        </fieldset>
+        <Field name="o_sobie" label="Kilka słów o sobie" type="textarea" rows={4} class="sm:col-span-2" help="Doświadczenie, zainteresowania, umiejętności (np. języki, obsługa skanera, znajomość regionu)." />
+        <Field name="rodo" label="" type="checkbox" required class="sm:col-span-2">Wyrażam zgodę na przetwarzanie danych w celu rekrutacji wolontariuszy. <a href="/polityka-prywatnosci" class="underline">Polityka prywatności</a>.</Field>
+        <div class="sm:col-span-2"><button type="submit" class="btn-primary">Zostań wolontariuszem</button></div>
+        <p class="field-error sm:col-span-2" data-error hidden></p>
+        <p class="rounded-sm bg-gold-100 p-4 text-navy-900 sm:col-span-2" data-success hidden role="status" tabindex="-1"></p>
+      </form>
+    </div>
+  </section>
+  <FormEnhance />
+</Base>

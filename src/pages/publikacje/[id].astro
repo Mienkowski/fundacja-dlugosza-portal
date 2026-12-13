@@ -1,0 +1,66 @@
+---
+import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import CiteBox from '../../components/CiteBox.astro';
+import Icon from '../../components/Icon.astro';
+import { breadcrumbLd, creativeWorkLd } from '../../lib/seo';
+
+export async function getStaticPaths() {
+  const pubs = await getCollection('publikacje');
+  return pubs.map((p) => ({ params: { id: p.id }, props: { p } }));
+}
+const { p } = Astro.props;
+const { Content } = await render(p);
+const url = `/publikacje/${p.id}`;
+const site = Astro.site ?? new URL('http://localhost:4321');
+const related = (await getCollection('archiwum')).filter((a) => a.data.relatedPublication === p.id);
+const crumbs = [
+  { label: 'Publikacje', href: '/publikacje' },
+  { label: p.data.title, href: url },
+];
+const citation = `${p.data.authors}, ${p.data.title}${p.data.subtitle ? '. ' + p.data.subtitle : ''}${p.data.series ? ' (' + p.data.series + ')' : ''}, ${[p.data.publisher, p.data.place, p.data.year].filter(Boolean).join(', ')}${p.data.isbn ? ', ISBN ' + p.data.isbn : ''}.`;
+const meta: [string, string | number | null | undefined][] = [
+  ['Autor', p.data.authors],
+  ['Rok wydania', p.data.year],
+  ['Wydawca', p.data.publisher],
+  ['Miejsce wydania', p.data.place],
+  ['Seria', p.data.series],
+  ['ISBN', p.data.isbn],
+  ['Liczba stron', p.data.pages],
+];
+---
+
+<Base title={p.data.seo?.title || `${p.data.title} – ${p.data.authors}`} description={p.data.seo?.description || citation} type="article" image={p.data.cover?.src} noindex={!!p.data.seo?.noindex} jsonLd={[breadcrumbLd(site, crumbs), creativeWorkLd(site, { url, name: p.data.title, description: citation, type: 'Book', author: p.data.authors, isbn: p.data.isbn, publisher: p.data.publisher, dateCreated: p.data.year ? String(p.data.year) : null, image: p.data.cover?.src })]}>
+  <article class="container-site py-10 md:py-16">
+    <Breadcrumbs crumbs={crumbs} />
+    <div class="mt-8 grid gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-4">
+        <div class="sticky top-24">
+          <div class="aspect-[2/3] overflow-hidden rounded-sm bg-navy-900 shadow-soft">
+            {p.data.cover ? <Image src={p.data.cover} alt={`Okładka: ${p.data.title}`} widths={[500, 900]} sizes="(min-width: 1024px) 30vw, 100vw" loading="eager" class="h-full w-full object-cover" /> : <div class="flex h-full items-center justify-center text-gold-400"><Icon name="book" size={56} /></div>}
+          </div>
+          <div class="mt-4 flex flex-col gap-2">
+            {p.data.availability === 'plik' && p.data.file && <a href={p.data.file} class="btn-primary" download><Icon name="download" size={18} /> Pobierz (PDF)</a>}
+            {related.map((r) => <a href={`/archiwum-cyfrowe/${r.id}`} class="btn-outline"><Icon name="archive" size={18} /> Zobacz w archiwum</a>)}
+          </div>
+        </div>
+      </div>
+      <div class="lg:col-span-8">
+        <p class="eyebrow">Publikacja</p>
+        <h1 class="mt-3 text-4xl md:text-5xl">{p.data.title}</h1>
+        {p.data.subtitle && <p class="mt-2 font-display text-2xl text-graphite-700">{p.data.subtitle}</p>}
+        <dl class="mt-8 divide-y divide-parchment-300 border-y border-parchment-300 text-sm">
+          {meta.filter(([, v]) => v).map(([k, v]) => <div class="grid gap-1 py-2.5 sm:grid-cols-[11rem_1fr]"><dt class="font-semibold text-navy-900">{k}</dt><dd class="text-graphite-700">{v}</dd></div>)}
+        </dl>
+        <div class="prose-site mt-8"><Content /></div>
+        {p.data.rights && <p class="mt-8 text-sm text-graphite-500"><span class="font-semibold">Prawa:</span> {p.data.rights}</p>}
+        <div class="mt-8"><CiteBox citation={citation} /></div>
+        <div class="mt-8"><ShareButtons url={url} title={p.data.title} /></div>
+        <a href="/publikacje" class="link-arrow mt-8"><Icon name="arrow-left" size={16} /> Wszystkie publikacje</a>
+      </div>
+    </div>
+  </article>
+</Base>

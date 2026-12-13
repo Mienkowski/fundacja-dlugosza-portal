@@ -1,0 +1,57 @@
+---
+/**
+ * Strona treściowa oparta na wpisie z kolekcji „strony” (edytowanej w CMS):
+ * nagłówek, treść Markdown, data aktualizacji, opcjonalne sekcje dodatkowe.
+ */
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import PageHeader from './PageHeader.astro';
+import type { Crumb } from './Breadcrumbs.astro';
+import { formatDate } from '../lib/site';
+import { breadcrumbLd, type JsonLd } from '../lib/seo';
+
+export interface Props {
+  slug: string;
+  crumbs: Crumb[];
+  eyebrow?: string;
+  jsonLd?: JsonLd[];
+  wide?: boolean;
+  titleOverride?: string;
+}
+const { slug, crumbs, eyebrow, jsonLd = [], wide = false, titleOverride } = Astro.props;
+const entry = await getEntry('strony', slug);
+if (!entry) throw new Error(`Brak wpisu strony: ${slug} (src/content/strony/${slug}.md)`);
+const { Content } = await render(entry);
+const d = entry.data;
+const site = Astro.site ?? new URL('http://localhost:4321');
+const hasAside = Astro.slots.has('aside');
+---
+
+<Base
+  title={d.seo?.title || titleOverride || d.title}
+  description={d.seo?.description || d.lead || ''}
+  noindex={!!d.seo?.noindex}
+  image={d.cover?.src}
+  imageAlt={d.coverAlt}
+  modifiedTime={d.updated ?? null}
+  jsonLd={[breadcrumbLd(site, crumbs), ...jsonLd]}
+>
+  <PageHeader title={titleOverride ?? d.title} eyebrow={eyebrow} lead={d.lead} crumbs={crumbs} image={d.cover} imageAlt={d.coverAlt} />
+  <slot name="before" />
+  <section class="container-site py-14 md:py-20">
+    <div class:list={['grid gap-12', hasAside ? 'lg:grid-cols-[minmax(0,1fr)_20rem]' : wide ? '' : 'lg:grid-cols-12']}>
+      <article class:list={[!hasAside && !wide && 'lg:col-span-8 lg:col-start-3']}>
+        <div class="prose-site mx-auto"><Content /></div>
+        {
+          d.updated && (
+            <p class="mt-10 border-t border-parchment-300 pt-4 text-sm text-graphite-500">
+              Ostatnia aktualizacja: <time datetime={d.updated.toISOString().slice(0, 10)}>{formatDate(d.updated)}</time>
+            </p>
+          )
+        }
+      </article>
+      {hasAside && <aside class="space-y-6"><slot name="aside" /></aside>}
+    </div>
+  </section>
+  <slot name="after" />
+</Base>

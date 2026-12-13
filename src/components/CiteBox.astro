@@ -1,0 +1,32 @@
+---
+/**
+ * „Zacytuj źródło” – gotowy opis bibliograficzny zasobu z archiwum.
+ */
+import Icon from './Icon.astro';
+export interface Props {
+  citation: string;
+}
+const { citation } = Astro.props;
+---
+
+<div class="rounded-sm border border-parchment-300 bg-parchment-100 p-4" data-cite>
+  <p class="eyebrow">Zacytuj źródło</p>
+  <p class="mt-2 font-mono text-sm text-graphite-700" data-cite-text>{citation}</p>
+  <button type="button" class="btn-outline mt-3 !py-1.5 text-sm" data-cite-copy><Icon name="copy" size={16} /> Kopiuj cytowanie</button>
+  <span class="ml-3 text-sm text-gold-600" role="status" hidden data-cite-ok>Skopiowano</span>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-cite]').forEach((box) => {
+    const btn = box.querySelector('[data-cite-copy]');
+    const ok = box.querySelector<HTMLElement>('[data-cite-ok]');
+    btn?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(box.querySelector('[data-cite-text]')?.textContent?.trim() ?? '');
+        if (ok) {
+          ok.hidden = false;
+          setTimeout(() => (ok.hidden = true), 2500);
+        }
+      } catch {}
+    });
+  });
+</script>

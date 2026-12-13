@@ -1,0 +1,84 @@
+---
+/**
+ * Progresywne ulepszenie formularzy oznaczonych [data-js-form]:
+ * walidacja w przeglądarce, wysyłka fetch, komunikaty bez przeładowania.
+ * Bez JavaScript formularze działają klasycznie (POST + przekierowanie).
+ */
+---
+
+<script>
+  const messages: Record<string, string> = {
+    valueMissing: 'To pole jest wymagane.',
+    typeMismatch: 'Wpisz poprawną wartość (np. adres e-mail).',
+    tooShort: 'Wpisany tekst jest za krótki.',
+    tooLong: 'Wpisany tekst jest za długi.',
+    patternMismatch: 'Nieprawidłowy format.',
+  };
+  document.querySelectorAll<HTMLFormElement>('form[data-js-form]').forEach((form) => {
+    const success = form.querySelector<HTMLElement>('[data-success]');
+    const showFieldError = (field: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) => {
+      const wrap = field.closest('div, label');
+      const err = wrap?.querySelector<HTMLElement>('[data-error]') ?? form.querySelector<HTMLElement>('[data-error]');
+      const v = field.validity;
+      let msg = '';
+      if (!v.valid) msg = Object.keys(messages).find((k) => (v as any)[k]) ? messages[Object.keys(messages).find((k) => (v as any)[k])!] : 'Popraw to pole.';
+      field.setAttribute('aria-invalid', String(!v.valid));
+      if (err) {
+        err.textContent = msg;
+        err.hidden = !msg;
+      }
+      return v.valid;
+    };
+    form.querySelectorAll<HTMLInputElement>('input, textarea, select').forEach((f) => f.addEventListener('blur', () => showFieldError(f)));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      let ok = true;
+      let first: HTMLElement | null = null;
+      form.querySelectorAll<HTMLInputElement>('input, textarea, select').forEach((f) => {
+        if (!showFieldError(f)) {
+          ok = false;
+          first ??= f;
+        }
+      });
+      if (!ok) {
+        (first as HTMLElement | null)?.focus();
+        return;
+      }
+      const btn = form.querySelector<HTMLButtonElement>('button[type=submit]');
+      const label = btn?.textContent;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Wysyłanie…';
+      }
+      try {
+        const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          form.reset();
+          if (success) {
+            success.textContent = data.message ?? 'Dziękujemy. Zgłoszenie zostało przyjęte.';
+            success.hidden = false;
+            success.focus?.();
+          }
+        } else {
+          const err = form.querySelector<HTMLElement>('[data-error]');
+          if (err) {
+            err.textContent = data.message ?? 'Nie udało się wysłać formularza. Spróbuj ponownie.';
+            err.hidden = false;
+          }
+        }
+      } catch {
+        const err = form.querySelector<HTMLElement>('[data-error]');
+        if (err) {
+          err.textContent = 'Brak połączenia. Spróbuj ponownie za chwilę.';
+          err.hidden = false;
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = label ?? 'Wyślij';
+        }
+      }
+    });
+  });
+</script>

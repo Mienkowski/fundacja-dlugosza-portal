@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+---
+
+<Base title="Nie znaleziono strony" description="Strona o podanym adresie nie istnieje." noindex>
+  <section class="container-site py-32 text-center">
+    <p class="eyebrow">Błąd 404</p>
+    <h1 class="mt-4 text-5xl md:text-7xl">Tej strony nie ma w naszym archiwum</h1>
+    <p class="mx-auto mt-6 max-w-lg text-lg text-graphite-700">Adres mógł się zmienić albo strona została przeniesiona. Spróbuj wyszukać interesujący Cię temat lub wróć na stronę główną.</p>
+    <form action="/szukaj" method="get" role="search" class="mx-auto mt-8 flex max-w-md gap-2">
+      <label for="s404" class="sr-only">Szukaj w serwisie</label>
+      <input id="s404" type="search" name="q" class="field-input" placeholder="Czego szukasz?" />
+      <button type="submit" class="btn-primary" aria-label="Szukaj"><Icon name="search" /></button>
+    </form>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href="/" class="btn-outline">Strona główna</a>
+      <a href="/mapa-witryny" class="btn-ghost">Mapa witryny</a>
+    </div>
+  </section>
+</Base>

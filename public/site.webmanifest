@@ -1,0 +1,9 @@
+{
+  "name": "Fundacja im. Ezechiela Długosza",
+  "short_name": "Fundacja Długosza",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }],
+  "theme_color": "#14243a",
+  "background_color": "#f5f1e8",
+  "display": "standalone",
+  "start_url": "/"
+}

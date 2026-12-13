@@ -1,0 +1,35 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import BeforeAfter from '../../components/BeforeAfter.astro';
+import Empty from '../../components/Empty.astro';
+import { breadcrumbLd } from '../../lib/seo';
+
+const pairs = (await getCollection('galeria')).filter((g) => g.data.before && g.data.after);
+const crumbs = [
+  { label: 'Historia i dziedzictwo', href: '/historia-regionu' },
+  { label: 'Dawniej i dziś', href: '/historia/dawniej-i-dzis' },
+];
+const site = Astro.site ?? new URL('http://localhost:4321');
+---
+
+<Base title="Dawniej i dziś – porównanie fotografii" description="Porównaj archiwalne i współczesne fotografie miejsc związanych z patronem i regionem. Przesuń suwak, aby zobaczyć zmiany." jsonLd={[breadcrumbLd(site, crumbs)]}>
+  <PageHeader title="Dawniej i dziś" eyebrow="Historia i dziedzictwo" lead="Te same miejsca na fotografiach archiwalnych i współczesnych. Przesuń suwak, aby porównać." crumbs={crumbs} />
+  <section class="container-site py-14 md:py-20">
+    {
+      pairs.length === 0 ? (
+        <Empty icon="image" title="Pierwsze porównania w przygotowaniu" text="Zestawienia „dawniej i dziś” powstają z par fotografii: archiwalnej i współczesnej, wykonanej z tego samego miejsca. Masz stare zdjęcie okolicy? Pomóż nam je odtworzyć." href="/archiwum-spoleczne" hrefLabel="Przekaż fotografię" />
+      ) : (
+        <div class="grid gap-12 lg:grid-cols-2">
+          {pairs.map((p) => (
+            <div>
+              <h2 class="mb-4 text-2xl">{p.data.title}</h2>
+              <BeforeAfter before={p.data.before!} after={p.data.after!} alt={p.data.alt} caption={p.data.caption} />
+            </div>
+          ))}
+        </div>
+      )
+    }
+  </section>
+</Base>

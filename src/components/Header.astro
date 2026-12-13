@@ -1,0 +1,350 @@
+---
+/**
+ * Przyklejony nagłówek: logo, menu główne z rozwijanymi grupami,
+ * wyszukiwarka, przełącznik języka, ustawienia dostępności, media
+ * społecznościowe i wyróżniony przycisk „Wesprzyj fundację”.
+ */
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import { mainNav } from '../lib/site';
+import { getUstawienia, socialLinks } from '../lib/cms';
+
+export interface Props {
+  transparent?: boolean;
+  lang?: 'pl' | 'en';
+}
+const { transparent = false, lang = 'pl' } = Astro.props;
+const ustawienia = await getUstawienia();
+const socials = socialLinks(ustawienia);
+const path = Astro.url.pathname;
+const isActive = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
+---
+
+<header
+  id="naglowek"
+  data-transparent={transparent ? 'true' : 'false'}
+  class:list={[
+    'sticky top-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-300',
+    transparent
+      ? 'border-transparent bg-transparent text-white'
+      : 'border-parchment-300/70 bg-parchment-50/95 text-navy-900 backdrop-blur-md',
+  ]}
+>
+  <div class="container-site flex h-[var(--header-h)] items-center justify-between gap-4">
+    <a href="/" class="shrink-0 rounded-sm" aria-label="Fundacja im. Ezechiela Długosza – strona główna">
+      <Logo variant={transparent ? 'light' : 'dark'} />
+    </a>
+
+    <nav aria-label="Menu główne" class="hidden xl:block">
+      <ul class="flex items-center gap-1">
+        {
+          mainNav.map((group) => (
+            <li class="group relative">
+              {group.items ? (
+                <>
+                  <button
+                    type="button"
+                    class:list={[
+                      'nav-trigger inline-flex items-center gap-1 rounded-sm px-3 py-2 font-sans text-[0.95rem] font-semibold tracking-wide transition-colors',
+                      isActive(group.href) ? 'text-bordo-600 data-[light]:text-gold-400' : 'hover:text-bordo-600',
+                    ]}
+                    aria-expanded="false"
+                    aria-haspopup="true"
+                  >
+                    {group.label}
+                    <Icon name="chevron-down" size={16} class="transition-transform group-data-[open]:rotate-180" />
+                  </button>
+                  <div
+                    class="nav-panel invisible absolute left-1/2 top-full z-50 w-[22rem] -translate-x-1/2 translate-y-2 pt-3 opacity-0 transition-[opacity,transform,visibility] duration-300 ease-out-expo"
+                  >
+                    <ul class="paper rounded-sm border border-parchment-300 bg-parchment-50 p-2 text-navy-900 shadow-soft">
+                      {group.items.map((item) => (
+                        <li>
+                          <a
+                            href={item.href}
+                            class:list={[
+                              'block rounded-sm px-3 py-2.5 transition-colors hover:bg-gold-100',
+                              isActive(item.href) && 'bg-gold-100/70',
+                            ]}
+                            aria-current={path === item.href ? 'page' : undefined}
+                          >
+                            <span class="block font-sans font-semibold">{item.label}</span>
+                            {item.description && <span class="block text-sm text-graphite-500">{item.description}</span>}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </>
+              ) : (
+                <a
+                  href={group.href}
+                  class:list={[
+                    'inline-flex items-center rounded-sm px-3 py-2 font-sans text-[0.95rem] font-semibold tracking-wide transition-colors',
+                    isActive(group.href) ? 'text-bordo-600' : 'hover:text-bordo-600',
+                  ]}
+                  aria-current={isActive(group.href) ? 'page' : undefined}
+                >
+                  {group.label}
+                </a>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-1">
+      <a href="/szukaj" class="hidden h-10 w-10 items-center justify-center rounded-sm transition-colors hover:bg-black/5 md:inline-flex" aria-label="Szukaj">
+        <Icon name="search" />
+      </a>
+
+      <div class="relative hidden md:block">
+        <button
+          type="button"
+          id="dostepnosc-btn"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-sm transition-colors hover:bg-black/5"
+          aria-label="Ustawienia dostępności"
+          aria-expanded="false"
+          aria-controls="dostepnosc-panel"
+        >
+          <Icon name="eye" />
+        </button>
+        <div
+          id="dostepnosc-panel"
+          hidden
+          class="paper absolute right-0 top-full z-50 mt-2 w-64 rounded-sm border border-parchment-300 bg-parchment-50 p-3 text-navy-900 shadow-soft"
+        >
+          <p class="eyebrow mb-2">Dostępność</p>
+          <div class="space-y-1">
+            <button type="button" data-a11y="textsize" data-value="normal" class="a11y-opt flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-gold-100"><Icon name="text-size" size={16} /> Tekst standardowy</button>
+            <button type="button" data-a11y="textsize" data-value="large" class="a11y-opt flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-gold-100"><Icon name="text-size" size={16} /> Tekst powiększony</button>
+            <button type="button" data-a11y="textsize" data-value="xlarge" class="a11y-opt flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-gold-100"><Icon name="text-size" size={16} /> Tekst bardzo duży</button>
+            <hr class="my-1 border-parchment-300" />
+            <button type="button" data-a11y="contrast" data-value="normal" class="a11y-opt flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-gold-100"><Icon name="contrast" size={16} /> Kontrast standardowy</button>
+            <button type="button" data-a11y="contrast" data-value="high" class="a11y-opt flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-gold-100"><Icon name="contrast" size={16} /> Wysoki kontrast</button>
+          </div>
+          <a href="/deklaracja-dostepnosci" class="mt-2 block px-2 text-xs text-graphite-500 underline">Deklaracja dostępności</a>
+        </div>
+      </div>
+
+      <a
+        href={lang === 'pl' ? '/en' : '/'}
+        class="hidden h-10 items-center gap-1 rounded-sm px-2 font-sans text-sm font-semibold tracking-wider transition-colors hover:bg-black/5 md:inline-flex"
+        aria-label={lang === 'pl' ? 'EN – English version' : 'PL – wersja polska'}
+        hreflang={lang === 'pl' ? 'en' : 'pl'}
+      >
+        <Icon name="globe" size={16} />
+        {lang === 'pl' ? 'EN' : 'PL'}
+      </a>
+
+      {
+        socials.length > 0 && (
+          <ul class="hidden items-center 2xl:flex" aria-label="Media społecznościowe">
+            {socials.map((s) => (
+              <li>
+                <a href={s.url} rel="noopener" target="_blank" class="inline-flex h-10 w-10 items-center justify-center rounded-sm hover:bg-black/5" aria-label={s.label}>
+                  <Icon name={s.id} size={18} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+
+      <a href="/wesprzyj-fundacje" class="btn-gold ml-2 hidden !py-2.5 sm:inline-flex">
+        <Icon name="heart" size={18} />
+        Wesprzyj fundację
+      </a>
+
+      <button
+        type="button"
+        id="menu-btn"
+        class="ml-1 inline-flex h-11 w-11 items-center justify-center rounded-sm transition-colors hover:bg-black/5 xl:hidden"
+        aria-label="Otwórz menu"
+        aria-expanded="false"
+        aria-controls="menu-mobile"
+      >
+        <Icon name="menu" size={24} />
+      </button>
+    </div>
+  </div>
+
+  <!-- Menu mobilne -->
+  <div id="menu-mobile" hidden class="fixed inset-0 z-[60] xl:hidden">
+    <div class="absolute inset-0 bg-navy-950/60" data-menu-close></div>
+    <div class="paper absolute right-0 top-0 flex h-full w-[min(92vw,26rem)] flex-col overflow-y-auto bg-parchment-50 text-navy-900 shadow-soft">
+      <div class="flex items-center justify-between border-b border-parchment-300 px-5 py-4">
+        <Logo compact />
+        <button type="button" class="inline-flex h-11 w-11 items-center justify-center rounded-sm hover:bg-black/5" aria-label="Zamknij menu" data-menu-close>
+          <Icon name="close" size={24} />
+        </button>
+      </div>
+      <nav aria-label="Menu mobilne" class="flex-1 px-3 py-3">
+        <ul class="space-y-1">
+          <li><a href="/" class="block rounded-sm px-3 py-2.5 font-semibold hover:bg-gold-100">Strona główna</a></li>
+          {
+            mainNav.map((group) =>
+              group.items ? (
+                <li>
+                  <details class="group/d">
+                    <summary class="flex cursor-pointer list-none items-center justify-between rounded-sm px-3 py-2.5 font-semibold hover:bg-gold-100 [&::-webkit-details-marker]:hidden">
+                      {group.label}
+                      <Icon name="chevron-down" size={18} class="transition-transform group-open/d:rotate-180" />
+                    </summary>
+                    <ul class="mb-2 ml-3 border-l border-gold-300/60 pl-2">
+                      {group.items.map((item) => (
+                        <li>
+                          <a href={item.href} class="block rounded-sm px-3 py-2 text-[0.95rem] hover:bg-gold-100">{item.label}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </li>
+              ) : (
+                <li><a href={group.href} class="block rounded-sm px-3 py-2.5 font-semibold hover:bg-gold-100">{group.label}</a></li>
+              ),
+            )
+          }
+          <li><a href="/szukaj" class="flex items-center gap-2 rounded-sm px-3 py-2.5 font-semibold hover:bg-gold-100"><Icon name="search" size={18} /> Szukaj</a></li>
+          <li><a href={lang === 'pl' ? '/en' : '/'} class="flex items-center gap-2 rounded-sm px-3 py-2.5 font-semibold hover:bg-gold-100"><Icon name="globe" size={18} /> {lang === 'pl' ? 'English' : 'Polski'}</a></li>
+        </ul>
+        <div class="mt-4 border-t border-parchment-300 px-3 pt-4">
+          <p class="eyebrow mb-2">Dostępność</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-a11y="textsize" data-value="normal" class="a11y-opt rounded-sm border border-parchment-300 px-3 py-1.5 text-sm">A</button>
+            <button type="button" data-a11y="textsize" data-value="large" class="a11y-opt rounded-sm border border-parchment-300 px-3 py-1.5 text-base">A+</button>
+            <button type="button" data-a11y="textsize" data-value="xlarge" class="a11y-opt rounded-sm border border-parchment-300 px-3 py-1.5 text-lg">A++</button>
+            <button type="button" data-a11y="contrast" data-value="normal" class="a11y-opt rounded-sm border border-parchment-300 px-3 py-1.5 text-sm">Kontrast</button>
+            <button type="button" data-a11y="contrast" data-value="high" class="a11y-opt rounded-sm border border-navy-900 bg-navy-900 px-3 py-1.5 text-sm text-white">Wysoki kontrast</button>
+          </div>
+        </div>
+      </nav>
+      <div class="border-t border-parchment-300 p-5">
+        <a href="/wesprzyj-fundacje" class="btn-primary w-full"><Icon name="heart" size={18} /> Wesprzyj fundację</a>
+        {
+          socials.length > 0 && (
+            <ul class="mt-4 flex justify-center gap-2">
+              {socials.map((s) => (
+                <li>
+                  <a href={s.url} rel="noopener" target="_blank" class="inline-flex h-10 w-10 items-center justify-center rounded-sm hover:bg-black/5" aria-label={s.label}>
+                    <Icon name={s.id} size={20} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  const header = document.getElementById('naglowek')!;
+  const transparent = header.dataset.transparent === 'true';
+
+  // Nagłówek przezroczysty nad sekcją HERO, po przewinięciu nabiera tła.
+  if (transparent) {
+    const solid = ['border-parchment-300/70', 'bg-parchment-50/95', 'text-navy-900', 'backdrop-blur-md', 'shadow-[0_6px_24px_-16px_rgba(20,36,58,0.4)]'];
+    const clear = ['border-transparent', 'bg-transparent', 'text-white'];
+    const logoSpans = header.querySelectorAll<HTMLElement>('a[aria-label$="strona główna"] span span');
+    const update = () => {
+      const isSolid = window.scrollY > 40 || header.dataset.forceSolid === 'true';
+      header.classList.remove(...(isSolid ? clear : solid));
+      header.classList.add(...(isSolid ? solid : clear));
+      logoSpans.forEach((s, i) => {
+        s.classList.toggle('text-white', !isSolid && i === 0);
+        s.classList.toggle('text-navy-900', isSolid && i === 0);
+        s.classList.toggle('text-gold-400', !isSolid && i === 1);
+        s.classList.toggle('text-gold-600', isSolid && i === 1);
+      });
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  }
+
+  // Rozwijane grupy menu (klawiatura + mysz).
+  const triggers = header.querySelectorAll<HTMLButtonElement>('.nav-trigger');
+  const closeAll = (except?: HTMLElement) => {
+    triggers.forEach((t) => {
+      const li = t.parentElement!;
+      if (li !== except) {
+        li.removeAttribute('data-open');
+        t.setAttribute('aria-expanded', 'false');
+        li.querySelector('.nav-panel')?.classList.add('invisible', 'opacity-0', 'translate-y-2');
+      }
+    });
+  };
+  const open = (li: HTMLElement) => {
+    closeAll(li);
+    li.setAttribute('data-open', '');
+    li.querySelector('.nav-trigger')?.setAttribute('aria-expanded', 'true');
+    li.querySelector('.nav-panel')?.classList.remove('invisible', 'opacity-0', 'translate-y-2');
+  };
+  triggers.forEach((t) => {
+    const li = t.parentElement as HTMLElement;
+    t.addEventListener('click', () => (li.hasAttribute('data-open') ? closeAll() : open(li)));
+    li.addEventListener('mouseenter', () => open(li));
+    li.addEventListener('mouseleave', () => closeAll());
+    li.addEventListener('focusout', (e) => {
+      if (!li.contains(e.relatedTarget as Node)) closeAll();
+    });
+  });
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && closeAll());
+  document.addEventListener('click', (e) => !header.contains(e.target as Node) && closeAll());
+
+  // Menu mobilne.
+  const menuBtn = document.getElementById('menu-btn')!;
+  const menu = document.getElementById('menu-mobile')!;
+  const setMenu = (show: boolean) => {
+    menu.hidden = !show;
+    menuBtn.setAttribute('aria-expanded', String(show));
+    document.body.style.overflow = show ? 'hidden' : '';
+    if (show) (menu.querySelector('[data-menu-close]:not(div)') as HTMLElement)?.focus();
+    else menuBtn.focus();
+  };
+  menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+  menu.querySelectorAll('[data-menu-close]').forEach((el) => el.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && !menu.hidden && setMenu(false));
+
+  // Panel dostępności.
+  const a11yBtn = document.getElementById('dostepnosc-btn');
+  const a11yPanel = document.getElementById('dostepnosc-panel');
+  if (a11yBtn && a11yPanel) {
+    a11yBtn.addEventListener('click', () => {
+      const show = a11yPanel.hidden;
+      a11yPanel.hidden = !show;
+      a11yBtn.setAttribute('aria-expanded', String(show));
+    });
+    document.addEventListener('click', (e) => {
+      if (!a11yPanel.hidden && !a11yPanel.contains(e.target as Node) && e.target !== a11yBtn && !a11yBtn.contains(e.target as Node)) {
+        a11yPanel.hidden = true;
+        a11yBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  const root = document.documentElement;
+  const markActive = () => {
+    document.querySelectorAll<HTMLButtonElement>('.a11y-opt').forEach((b) => {
+      const current = root.getAttribute('data-' + b.dataset.a11y) ?? 'normal';
+      b.setAttribute('aria-pressed', String(current === b.dataset.value));
+      b.classList.toggle('font-bold', current === b.dataset.value);
+    });
+  };
+  document.querySelectorAll<HTMLButtonElement>('.a11y-opt').forEach((b) =>
+    b.addEventListener('click', () => {
+      const key = b.dataset.a11y!;
+      const val = b.dataset.value!;
+      if (val === 'normal') {
+        root.removeAttribute('data-' + key);
+        localStorage.removeItem('fed-' + key);
+      } else {
+        root.setAttribute('data-' + key, val);
+        localStorage.setItem('fed-' + key, val);
+      }
+      markActive();
+    }),
+  );
+  markActive();
+</script>

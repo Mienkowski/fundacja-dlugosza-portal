@@ -1,0 +1,35 @@
+---
+/**
+ * Nagłówek sekcji: nadtytuł, tytuł, opcjonalny opis i link „zobacz wszystkie”.
+ */
+import Icon from './Icon.astro';
+export interface Props {
+  eyebrow?: string;
+  title: string;
+  text?: string;
+  href?: string;
+  hrefLabel?: string;
+  level?: 2 | 3;
+  tone?: 'light' | 'dark';
+  class?: string;
+}
+const { eyebrow, title, text, href, hrefLabel = 'Zobacz wszystkie', level = 2, tone = 'light', class: className = '' } = Astro.props;
+const Tag = `h${level}` as 'h2' | 'h3';
+const dark = tone === 'dark';
+---
+
+<div class:list={['reveal flex flex-col gap-6 md:flex-row md:items-end md:justify-between', className]}>
+  <div class="max-w-2xl">
+    {eyebrow && <p class:list={['eyebrow', dark && '!text-gold-400']}>{eyebrow}</p>}
+    <Tag class:list={['mt-2 text-3xl md:text-5xl', dark && '!text-white']}>{title}</Tag>
+    {text && <p class:list={['mt-4 text-lg', dark ? 'text-parchment-200/85' : 'text-graphite-700']}>{text}</p>}
+  </div>
+  {
+    href && (
+      <a href={href} class:list={['link-arrow shrink-0', dark && '!text-gold-400']}>
+        {hrefLabel}
+        <Icon name="arrow-right" size={18} />
+      </a>
+    )
+  }
+</div>

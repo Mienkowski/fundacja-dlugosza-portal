@@ -1,0 +1,91 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Field from '../components/Field.astro';
+import Honeypot from '../components/Honeypot.astro';
+import FormEnhance from '../components/FormEnhance.astro';
+import Icon from '../components/Icon.astro';
+import { breadcrumbLd } from '../lib/seo';
+
+const crumbs = [{ label: 'Społeczne archiwum pamięci', href: '/archiwum-spoleczne' }];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const steps = [
+  { title: 'Zgłoś materiał', text: 'Wypełnij formularz i dołącz skany lub zdjęcia. Możesz też tylko opisać, co posiadasz.' },
+  { title: 'Rozmowa z opiekunem', text: 'Opiekun archiwum skontaktuje się z Tobą, aby ustalić szczegóły, datowanie i zasady udostępniania.' },
+  { title: 'Digitalizacja i opis', text: 'Wykonujemy kopię cyfrową (oryginał wraca do Ciebie), opisujemy materiał i nadajemy mu sygnaturę.' },
+  { title: 'Weryfikacja i publikacja', text: 'Po weryfikacji merytorycznej materiał trafia do archiwum cyfrowego – nigdy automatycznie.' },
+];
+const kinds = [
+  { value: 'fotografia', label: 'Stara fotografia' },
+  { value: 'dokument', label: 'Dokument rodzinny' },
+  { value: 'wspomnienie', label: 'Wspomnienie / relacja pisemna' },
+  { value: 'nagranie', label: 'Nagranie audio lub wideo' },
+  { value: 'informacja', label: 'Informacja historyczna' },
+  { value: 'inne', label: 'Inne' },
+];
+---
+
+<Base title="Społeczne archiwum pamięci" description="Przekaż stare fotografie, dokumenty rodzinne, wspomnienia i nagrania. Twoja historia jest częścią naszego wspólnego dziedzictwa. Materiały są weryfikowane przed publikacją." jsonLd={[breadcrumbLd(site, crumbs)]}>
+  <PageHeader title="Społeczne archiwum pamięci" eyebrow="Twoja historia jest częścią naszego wspólnego dziedzictwa" lead="Stare fotografie, rodzinne dokumenty, listy, wspomnienia i nagrania tworzą obraz przeszłości, którego nie ma w żadnym archiwum państwowym. Pomóż nam ocalić je od zapomnienia." crumbs={crumbs} tone="navy">
+    <div class="mt-8 flex flex-wrap gap-2">
+      <a href="#formularz" class="btn-gold">Podziel się historią</a>
+      <a href="#formularz" class="btn-outline-light">Przekaż fotografię</a>
+      <a href="#formularz" class="btn-outline-light">Zgłoś dokument</a>
+      <a href="#formularz" class="btn-outline-light">Opowiedz swoje wspomnienia</a>
+    </div>
+  </PageHeader>
+
+  <section class="container-site py-14 md:py-20" aria-labelledby="jak-to-dziala">
+    <h2 id="jak-to-dziala" class="text-3xl md:text-4xl">Jak to działa</h2>
+    <ol class="mt-10 grid gap-8 md:grid-cols-4">
+      {
+        steps.map((s, i) => (
+          <li class="reveal" style={`transition-delay:${i * 80}ms`}>
+            <span class="font-display text-5xl font-semibold text-gold-500">0{i + 1}</span>
+            <h3 class="mt-2 text-2xl">{s.title}</h3>
+            <p class="mt-2 text-graphite-700">{s.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section id="formularz" class="paper border-y border-parchment-300 bg-parchment-100 py-14 md:py-20" aria-labelledby="formularz-tytul">
+    <div class="container-site grid gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-4">
+        <h2 id="formularz-tytul" class="text-3xl md:text-4xl">Formularz zgłoszeniowy</h2>
+        <p class="mt-4 text-graphite-700">Pola oznaczone gwiazdką są wymagane. Pliki: JPG, PNG, WebP, TIFF, PDF, MP3, WAV lub MP4, do 15 MB każdy. Większe materiały przekażesz po kontakcie z opiekunem archiwum.</p>
+        <div class="mt-6 rounded-sm bg-white p-5 text-sm text-graphite-700">
+          <p class="flex gap-2"><Icon name="info" class="shrink-0 text-gold-600" /> Nic nie jest publikowane automatycznie. Zgłoszenie trafia do moderacji, a przed publikacją skontaktujemy się z Tobą.</p>
+          <p class="mt-3"><a href="/regulamin-archiwum-spolecznego" class="underline decoration-gold-400 underline-offset-4">Regulamin archiwum społecznego</a></p>
+        </div>
+      </div>
+      <form action="/api/formularz" method="post" enctype="multipart/form-data" class="grid gap-5 lg:col-span-8 sm:grid-cols-2" data-js-form novalidate>
+        <input type="hidden" name="typ" value="archiwum-spoleczne" />
+        <Honeypot />
+        <h3 class="text-2xl sm:col-span-2">Twoje dane</h3>
+        <Field name="imie" label="Imię i nazwisko" required autocomplete="name" />
+        <Field name="email" label="Adres e-mail" type="email" required autocomplete="email" />
+        <Field name="telefon" label="Telefon (opcjonalnie)" type="tel" autocomplete="tel" />
+        <h3 class="mt-4 text-2xl sm:col-span-2">Materiał</h3>
+        <Field name="rodzaj" label="Rodzaj materiału" type="select" required options={kinds} />
+        <Field name="tytul" label="Tytuł lub krótka nazwa" required placeholder="np. Zdjęcie ślubne dziadków, 1934" />
+        <Field name="opis" label="Opis" type="textarea" required rows={6} class="sm:col-span-2" help="Co przedstawia materiał, kto jest na zdjęciu, skąd pochodzi, co o nim wiesz. Możesz tu też wpisać wspomnienie." />
+        <Field name="datowanie" label="Datowanie (jeśli znane)" placeholder="np. ok. 1950, lato 1962" />
+        <Field name="miejsce" label="Miejscowość" placeholder="np. Gardzienice" />
+        <Field name="osoby" label="Osoby (imiona i nazwiska)" class="sm:col-span-2" />
+        <Field name="pochodzenie" label="Pochodzenie materiału" type="textarea" rows={2} class="sm:col-span-2" help="Np. z albumu rodzinnego, po dziadku, znaleziony na strychu." />
+        <Field name="pliki" label="Pliki (skany, zdjęcia, nagrania)" type="file" multiple accept="image/jpeg,image/png,image/webp,image/tiff,application/pdf,audio/mpeg,audio/wav,video/mp4" class="sm:col-span-2" help="Możesz wybrać kilka plików. Do 15 MB każdy." />
+        <h3 class="mt-4 text-2xl sm:col-span-2">Prawa i zgody</h3>
+        <Field name="prawa" label="Kto jest właścicielem praw do materiału?" type="select" required class="sm:col-span-2" options={[{ value: 'ja', label: 'Ja (jestem autorem lub spadkobiercą)' }, { value: 'rodzina', label: 'Moja rodzina – mam zgodę na przekazanie' }, { value: 'nieznany', label: 'Nie wiem / autor nieznany' }]} />
+        <Field name="licencja" label="" type="checkbox" required class="sm:col-span-2">Udzielam fundacji nieodpłatnej, niewyłącznej licencji na digitalizację, opracowanie i udostępnianie materiału w celach statutowych, zgodnie z regulaminem. *</Field>
+        <Field name="regulamin" label="" type="checkbox" required class="sm:col-span-2">Zapoznałem się z <a href="/regulamin-archiwum-spolecznego" class="underline">regulaminem społecznego archiwum pamięci</a> i akceptuję jego postanowienia. *</Field>
+        <Field name="rodo" label="" type="checkbox" required class="sm:col-span-2">Wyrażam zgodę na przetwarzanie moich danych osobowych w celu obsługi zgłoszenia i dokumentacji pochodzenia zasobu. <a href="/polityka-prywatnosci" class="underline">Polityka prywatności</a>. *</Field>
+        <div class="sm:col-span-2"><button type="submit" class="btn-primary">Wyślij zgłoszenie</button></div>
+        <p class="field-error sm:col-span-2" data-error hidden></p>
+        <p class="rounded-sm bg-gold-100 p-4 text-navy-900 sm:col-span-2" data-success hidden role="status" tabindex="-1"></p>
+      </form>
+    </div>
+  </section>
+  <FormEnhance />
+</Base>

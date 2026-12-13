@@ -1,0 +1,97 @@
+---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Field from '../components/Field.astro';
+import Honeypot from '../components/Honeypot.astro';
+import FormEnhance from '../components/FormEnhance.astro';
+import Icon from '../components/Icon.astro';
+import { partnerTypes } from '../lib/site';
+import { breadcrumbLd } from '../lib/seo';
+
+const partners = (await getCollection('partnerzy', ({ data }) => data.consent)).sort((a, b) => a.data.name.localeCompare(b.data.name, 'pl'));
+const offer = (await getCollection('dokumenty', ({ data }) => data.published && data.type === 'oferta'))[0];
+const crumbs = [{ label: 'Współpraca', href: '/wspolpraca' }];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const forms = [
+  { title: 'Instytucje i uczelnie', text: 'Wspólne kwerendy, publikacje, konferencje, praktyki studenckie, wymiana zasobów archiwalnych.' },
+  { title: 'Szkoły i edukatorzy', text: 'Lekcje historii lokalnej, materiały dydaktyczne, konkursy i projekty uczniowskie.' },
+  { title: 'Przedsiębiorstwa i sponsorzy', text: 'Sponsoring projektów, wsparcie rzeczowe (sprzęt do digitalizacji), mecenat wydawniczy.' },
+  { title: 'Media i patroni', text: 'Patronaty medialne nad wydarzeniami i publikacjami, wspólne cykle redakcyjne.' },
+];
+---
+
+<Base title="Partnerzy i współpraca" description="Zostań partnerem, sponsorem lub patronem medialnym Fundacji im. Ezechiela Długosza. Współpraca z instytucjami publicznymi, uczelniami, organizacjami pozarządowymi, instytucjami kultury i przedsiębiorstwami." jsonLd={[breadcrumbLd(site, crumbs)]}>
+  <PageHeader title="Partnerzy i współpraca" eyebrow="Razem dla dziedzictwa" lead="Historia regionu to wspólna sprawa instytucji, uczelni, szkół, firm i mieszkańców. Zapraszamy do współpracy w każdej z tych ról." crumbs={crumbs}>
+    <div class="mt-8 flex flex-wrap gap-2">
+      <a href="#formularz" class="btn-primary">Zostań partnerem</a>
+      <a href="#formularz" class="btn-outline">Zostań sponsorem</a>
+      <a href="#formularz" class="btn-outline">Zaproponuj współpracę</a>
+      {offer?.data.file ? <a href={offer.data.file} class="btn-ghost" download><Icon name="download" size={18} /> Pobierz ofertę partnerską</a> : <button type="button" class="btn-ghost" disabled aria-disabled="true" title="Oferta partnerska w przygotowaniu"><Icon name="download" size={18} /> Oferta partnerska (w przygotowaniu)</button>}
+      <a href="/kontakt" class="btn-ghost">Skontaktuj się z nami</a>
+    </div>
+  </PageHeader>
+
+  <section class="container-site py-14 md:py-20">
+    <h2 class="text-3xl md:text-4xl">Formy współpracy</h2>
+    <ul class="mt-10 grid gap-px overflow-hidden rounded-sm border border-parchment-300 bg-parchment-300 md:grid-cols-2">
+      {forms.map((f, i) => <li class="reveal bg-parchment-50 p-6" style={`transition-delay:${i * 80}ms`}><h3 class="text-2xl">{f.title}</h3><p class="mt-2 text-graphite-700">{f.text}</p></li>)}
+    </ul>
+  </section>
+
+  <section class="paper border-y border-parchment-300 bg-parchment-100 py-14 md:py-20" aria-labelledby="partnerzy-tytul">
+    <div class="container-site">
+      <h2 id="partnerzy-tytul" class="text-3xl md:text-4xl">Nasi partnerzy</h2>
+      {
+        partners.length === 0 ? (
+          <p class="mt-4 max-w-2xl text-graphite-700">Logotypy i nazwy partnerów publikujemy wyłącznie za zgodą zainteresowanych podmiotów. Lista zostanie uzupełniona po zawarciu pierwszych porozumień.</p>
+        ) : (
+          Object.entries(partnerTypes)
+            .filter(([k]) => partners.some((p) => p.data.type === k))
+            .map(([k, v]) => (
+              <div class="mt-8">
+                <h3 class="eyebrow">{v}</h3>
+                <ul class="mt-4 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+                  {partners
+                    .filter((p) => p.data.type === k)
+                    .map((p) => (
+                      <li class="flex flex-col items-center justify-center rounded-sm border border-parchment-300 bg-white p-5 text-center">
+                        <a href={p.data.url ?? '#'} rel="noopener" target={p.data.url ? '_blank' : undefined} aria-label={p.data.name}>
+                          {p.data.logo ? <Image src={p.data.logo} alt={p.data.name} widths={[200, 400]} sizes="10rem" class="max-h-14 w-auto object-contain" /> : <span class="font-display text-lg text-navy-900">{p.data.name}</span>}
+                        </a>
+                        {p.data.description && <p class="mt-2 text-xs text-graphite-500">{p.data.description}</p>}
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            ))
+        )
+      }
+    </div>
+  </section>
+
+  <section id="formularz" class="container-site py-14 md:py-20" aria-labelledby="propozycja-tytul">
+    <div class="grid gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-4">
+        <h2 id="propozycja-tytul" class="text-3xl md:text-4xl">Zaproponuj współpracę</h2>
+        <p class="mt-4 text-graphite-700">Opisz, kim jesteś i co proponujesz. Odpowiemy po przeanalizowaniu propozycji.</p>
+      </div>
+      <form action="/api/formularz" method="post" class="grid gap-5 lg:col-span-8 sm:grid-cols-2" data-js-form novalidate>
+        <input type="hidden" name="typ" value="partner" />
+        <Honeypot />
+        <Field name="organizacja" label="Nazwa organizacji / firmy" required autocomplete="organization" class="sm:col-span-2" />
+        <Field name="imie" label="Osoba kontaktowa" required autocomplete="name" />
+        <Field name="email" label="Adres e-mail" type="email" required autocomplete="email" />
+        <Field name="telefon" label="Telefon (opcjonalnie)" type="tel" autocomplete="tel" />
+        <Field name="rodzaj" label="Rodzaj podmiotu" type="select" required options={Object.entries(partnerTypes).map(([value, label]) => ({ value, label }))} />
+        <Field name="propozycja" label="Propozycja współpracy" type="textarea" required rows={6} class="sm:col-span-2" />
+        <Field name="rodo" label="" type="checkbox" required class="sm:col-span-2">Wyrażam zgodę na przetwarzanie danych w celu obsługi zgłoszenia. <a href="/polityka-prywatnosci" class="underline">Polityka prywatności</a>.</Field>
+        <div class="sm:col-span-2"><button type="submit" class="btn-primary">Wyślij propozycję</button></div>
+        <p class="field-error sm:col-span-2" data-error hidden></p>
+        <p class="rounded-sm bg-gold-100 p-4 text-navy-900 sm:col-span-2" data-success hidden role="status" tabindex="-1"></p>
+      </form>
+    </div>
+  </section>
+  <FormEnhance />
+</Base>

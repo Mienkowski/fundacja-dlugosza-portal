@@ -1,0 +1,54 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import NewsCard from '../../components/NewsCard.astro';
+import NewsletterForm from '../../components/NewsletterForm.astro';
+import FormEnhance from '../../components/FormEnhance.astro';
+import Empty from '../../components/Empty.astro';
+import Icon from '../../components/Icon.astro';
+import { newsCategories } from '../../lib/site';
+import { breadcrumbLd, collectionPageLd } from '../../lib/seo';
+
+const news = (await getCollection('aktualnosci', ({ data }) => !data.draft)).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const crumbs = [{ label: 'Aktualności', href: '/aktualnosci' }];
+const site = Astro.site ?? new URL('http://localhost:4321');
+const usedCats = Object.keys(newsCategories).filter((c) => news.some((n) => n.data.category === c));
+---
+
+<Base title="Aktualności" description="Wiadomości z Fundacji im. Ezechiela Długosza: historia i dziedzictwo, edukacja, wydarzenia, projekty, publikacje, media o nas." jsonLd={[breadcrumbLd(site, crumbs), collectionPageLd(site, { url: '/aktualnosci', name: 'Aktualności', description: 'Wiadomości z fundacji.' })]}>
+  <PageHeader title="Aktualności" eyebrow="Wiadomości" lead="Co nowego w fundacji, w archiwum i w badaniach nad historią regionu." crumbs={crumbs}>
+    <nav aria-label="Kategorie" class="mt-8 flex flex-wrap gap-2">
+      <span class="rounded-sm bg-navy-900 px-3 py-1.5 text-sm font-semibold text-white">Wszystkie</span>
+      {usedCats.map((c) => <a href={`/aktualnosci/kategoria/${c}`} class="rounded-sm border border-parchment-300 bg-white px-3 py-1.5 text-sm font-semibold text-navy-900 hover:border-navy-900">{newsCategories[c]}</a>)}
+      <a href="/aktualnosci/rss.xml" class="inline-flex items-center gap-1 px-2 py-1.5 text-sm text-graphite-500 hover:text-navy-900"><Icon name="share" size={14} /> RSS</a>
+    </nav>
+  </PageHeader>
+  <section class="container-site py-14 md:py-20">
+    {
+      news.length === 0 ? (
+        <Empty icon="document" title="Brak aktualności" text="Pierwsze wiadomości pojawią się wkrótce." />
+      ) : (
+        <>
+          <NewsCard entry={news[0]} featured />
+          <div class="mt-16 grid gap-12 sm:grid-cols-2 lg:grid-cols-3">
+            {news.slice(1).map((n, i) => (
+              <NewsCard entry={n} index={i} />
+            ))}
+          </div>
+        </>
+      )
+    }
+  </section>
+  <section class="paper border-t border-parchment-300 bg-parchment-100 py-16">
+    <div class="container-site grid gap-8 lg:grid-cols-2 lg:items-center">
+      <div>
+        <p class="eyebrow">Newsletter</p>
+        <h2 class="mt-2 text-3xl md:text-4xl">Zapisz się do newslettera</h2>
+        <p class="mt-3 text-graphite-700">Najważniejsze wiadomości raz w miesiącu. Bez spamu, z możliwością wypisania się w każdej chwili.</p>
+      </div>
+      <NewsletterForm />
+    </div>
+  </section>
+  <FormEnhance />
+</Base>

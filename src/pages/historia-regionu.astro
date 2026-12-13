@@ -1,0 +1,40 @@
+---
+import { getCollection } from 'astro:content';
+import ContentPage from '../components/ContentPage.astro';
+import Timeline from '../components/Timeline.astro';
+import Icon from '../components/Icon.astro';
+
+const timeline = await getCollection('osCzasu', ({ data }) => data.track === 'region');
+const places = await getCollection('miejsca');
+---
+
+<ContentPage slug="historia-regionu" eyebrow="Historia i dziedzictwo" crumbs={[{ label: 'Historia i dziedzictwo', href: '/historia-regionu' }]}>
+  <div slot="aside">
+    <div class="rounded-sm border border-parchment-300 bg-parchment-100 p-6">
+      <p class="eyebrow">W tym dziale</p>
+      <ul class="mt-4 space-y-2">
+        <li><a href="/historia/stare-gardzienice" class="link-arrow">Stare Gardzienice <Icon name="arrow-right" size={16} /></a></li>
+        <li><a href="/mapa-dziedzictwa" class="link-arrow">Mapa dziedzictwa ({places.length}) <Icon name="arrow-right" size={16} /></a></li>
+        <li><a href="/historia/dawniej-i-dzis" class="link-arrow">Dawniej i dziś <Icon name="arrow-right" size={16} /></a></li>
+        <li><a href="/archiwum-cyfrowe?typ=mapa" class="link-arrow">Archiwalne mapy <Icon name="arrow-right" size={16} /></a></li>
+        <li><a href="/archiwum-cyfrowe?typ=relacja" class="link-arrow">Relacje mieszkańców <Icon name="arrow-right" size={16} /></a></li>
+      </ul>
+    </div>
+    <div class="rounded-sm bg-bordo-700 p-6 text-parchment-100">
+      <p class="eyebrow !text-gold-400">Historia rodzin</p>
+      <p class="mt-2 text-sm text-parchment-200/90">Twoja rodzinna historia może uzupełnić obraz regionu. Przekaż fotografie, dokumenty lub wspomnienia.</p>
+      <a href="/archiwum-spoleczne" class="btn-gold mt-4 w-full">Podziel się historią</a>
+    </div>
+  </div>
+  {
+    timeline.length > 0 && (
+      <section slot="after" class="paper border-t border-parchment-300 bg-parchment-100 py-16">
+        <div class="container-site">
+          <p class="eyebrow">Chronologia regionu</p>
+          <h2 class="mt-2 text-3xl md:text-4xl">Oś czasu regionu</h2>
+          <div class="mt-10 max-w-4xl"><Timeline entries={timeline} showFilters={false} /></div>
+        </div>
+      </section>
+    )
+  }
+</ContentPage>

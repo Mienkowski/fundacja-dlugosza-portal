@@ -1,0 +1,106 @@
+---
+import { getCollection, getEntry, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import CiteBox from '../../components/CiteBox.astro';
+import Icon from '../../components/Icon.astro';
+import { archiveTypes, rightsLabels } from '../../lib/site';
+import { breadcrumbLd, creativeWorkLd, licenseUrl } from '../../lib/seo';
+import { getUstawienia } from '../../lib/cms';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('archiwum');
+  return entries.map((a) => ({ params: { id: a.id }, props: { a } }));
+}
+const { a } = Astro.props;
+const { Content } = await render(a);
+const u = await getUstawienia();
+const url = `/archiwum-cyfrowe/${a.id}`;
+const site = Astro.site ?? new URL('http://localhost:4321');
+const pub = a.data.relatedPublication ? await getEntry('publikacje', a.data.relatedPublication) : null;
+const crumbs = [
+  { label: 'Archiwum cyfrowe', href: '/archiwum-cyfrowe' },
+  { label: a.data.title, href: url },
+];
+const typeLd = { fotografia: 'Photograph', publikacja: 'Book', audio: 'AudioObject', wideo: 'VideoObject', mapa: 'Map', rekopis: 'Manuscript' } as const;
+const year = new Date().getFullYear();
+const citation = `${a.data.author ? a.data.author + ', ' : ''}„${a.data.title}”${a.data.dateLabel ? ', ' + a.data.dateLabel : ''}, ${u.name}, Archiwum cyfrowe, sygn. ${a.data.signature}, ${new URL(url, site)} [dostęp: ${year}].`;
+const canDownload = a.data.downloadable && a.data.file;
+const meta: [string, string | null | undefined][] = [
+  ['Sygnatura', a.data.signature],
+  ['Rodzaj', archiveTypes[a.data.type]],
+  ['Datowanie', a.data.dateLabel],
+  ['Autor / wytwórca', a.data.author],
+  ['Miejscowość', a.data.place],
+  ['Osoby', a.data.persons?.join(', ')],
+  ['Słowa kluczowe', a.data.keywords?.join(', ')],
+  ['Pochodzenie', a.data.provenance],
+  ['Prawa', rightsLabels[a.data.rights]],
+];
+---
+
+<Base
+  title={`${a.data.title} (${a.data.signature})`}
+  description={`${archiveTypes[a.data.type]}${a.data.dateLabel ? ', ' + a.data.dateLabel : ''}${a.data.author ? ', ' + a.data.author : ''}. Zasób archiwum cyfrowego Fundacji im. Ezechiela Długosza, sygnatura ${a.data.signature}.`}
+  image={a.data.image?.src}
+  imageAlt={a.data.imageAlt}
+  jsonLd={[
+    breadcrumbLd(site, crumbs),
+    creativeWorkLd(site, { url, name: a.data.title, description: (a.body ?? '').slice(0, 300), type: typeLd[a.data.type as keyof typeof typeLd] ?? 'CreativeWork', identifier: a.data.signature, dateCreated: a.data.sortDate?.toISOString().slice(0, 10), author: a.data.author, license: licenseUrl[a.data.rights], image: a.data.image?.src }),
+  ]}
+>
+  <article class="container-site py-10 md:py-16">
+    <Breadcrumbs crumbs={crumbs} />
+    <div class="mt-8 grid gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-5">
+        <div class="paper sticky top-24 rounded-sm border border-parchment-300 bg-parchment-100 p-4">
+          {
+            a.data.image ? (
+              <Image src={a.data.image} alt={a.data.imageAlt ?? a.data.title} widths={[600, 1000, 1600]} sizes="(min-width: 1024px) 40vw, 100vw" loading="eager" class="w-full rounded-sm shadow-card" />
+            ) : (
+              <div class="flex aspect-[4/5] items-center justify-center rounded-sm bg-navy-900 text-gold-400"><Icon name={a.data.type === 'audio' ? 'mic' : a.data.type === 'wideo' ? 'film' : 'document'} size={56} /></div>
+            )
+          }
+          {a.data.type === 'audio' && a.data.file && <audio controls preload="none" src={a.data.file} class="mt-4 w-full"><a href={a.data.file}>Pobierz nagranie</a></audio>}
+          {a.data.type === 'wideo' && a.data.file && <video controls preload="none" src={a.data.file} class="mt-4 w-full rounded-sm" />}
+          <div class="mt-4 flex flex-col gap-2">
+            {a.data.file && <a href={a.data.file} class="btn-primary" target="_blank" rel="noopener"><Icon name="eye" size={18} /> Zobacz dokument</a>}
+            {canDownload ? <a href={a.data.file!} class="btn-outline" download><Icon name="download" size={18} /> Pobierz dokument</a> : <button type="button" class="btn-outline" disabled aria-disabled="true" title="Pobieranie niedostępne ze względu na prawa"><Icon name="download" size={18} /> Pobieranie niedostępne</button>}
+          </div>
+          {!canDownload && <p class="mt-2 text-xs text-graphite-500">Pobieranie pliku nie jest możliwe ze względu na prawa do zasobu ({rightsLabels[a.data.rights].toLowerCase()}).</p>}
+        </div>
+      </div>
+      <div class="lg:col-span-7">
+        <p class="eyebrow">{archiveTypes[a.data.type]} · <span class="font-mono normal-case tracking-normal">{a.data.signature}</span></p>
+        <h1 class="mt-3 text-4xl md:text-5xl">{a.data.title}</h1>
+        <dl class="mt-8 divide-y divide-parchment-300 border-y border-parchment-300 text-sm">
+          {meta.filter(([, v]) => v).map(([k, v]) => <div class="grid gap-1 py-2.5 sm:grid-cols-[11rem_1fr]"><dt class="font-semibold text-navy-900">{k}</dt><dd class="text-graphite-700">{v}</dd></div>)}
+        </dl>
+        <div class="prose-site mt-8"><Content /></div>
+        {
+          a.data.transcript && (
+            <details class="mt-8 rounded-sm border border-parchment-300 bg-parchment-100 p-4">
+              <summary class="cursor-pointer font-display text-xl font-semibold">Transkrypcja</summary>
+              <pre class="mt-3 whitespace-pre-wrap font-sans text-sm text-graphite-700">{a.data.transcript}</pre>
+            </details>
+          )
+        }
+        {
+          pub && (
+            <p class="mt-8 rounded-sm bg-gold-100 p-4 text-sm">
+              Powiązana publikacja: <a href={`/publikacje/${pub.id}`} class="font-semibold underline decoration-gold-500 underline-offset-4">{pub.data.title}</a>
+            </p>
+          )
+        }
+        <div class="mt-8"><CiteBox citation={citation} /></div>
+        <div class="mt-8 flex flex-wrap items-center justify-between gap-4">
+          <ShareButtons url={url} title={a.data.title} />
+          <a href="/archiwum-spoleczne" class="link-arrow text-sm">Przekaż materiały do archiwum <Icon name="arrow-right" size={14} /></a>
+        </div>
+        <a href="/archiwum-cyfrowe" class="link-arrow mt-8"><Icon name="arrow-left" size={16} /> Przeszukaj archiwum</a>
+      </div>
+    </div>
+  </article>
+</Base>

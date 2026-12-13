@@ -1,0 +1,44 @@
+---
+/**
+ * Udostępnianie bez skryptów zewnętrznych: linki do serwisów + kopiowanie adresu.
+ */
+import Icon from './Icon.astro';
+export interface Props {
+  url: string;
+  title: string;
+}
+const { url, title } = Astro.props;
+const full = new URL(url, Astro.site ?? 'http://localhost:4321').toString();
+const enc = encodeURIComponent;
+---
+
+<div class="flex flex-wrap items-center gap-2" data-share>
+  <span class="mr-1 text-sm font-semibold text-graphite-500">Udostępnij:</span>
+  <a href={`https://www.facebook.com/sharer/sharer.php?u=${enc(full)}`} target="_blank" rel="noopener" class="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-parchment-300 hover:bg-gold-100" aria-label="Udostępnij na Facebooku"><Icon name="facebook" size={18} /></a>
+  <a href={`https://www.linkedin.com/sharing/share-offsite/?url=${enc(full)}`} target="_blank" rel="noopener" class="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-parchment-300 hover:bg-gold-100" aria-label="Udostępnij na LinkedIn"><Icon name="linkedin" size={18} /></a>
+  <a href={`mailto:?subject=${enc(title)}&body=${enc(full)}`} class="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-parchment-300 hover:bg-gold-100" aria-label="Wyślij e-mailem"><Icon name="mail" size={18} /></a>
+  <button type="button" data-copy={full} class="inline-flex h-10 items-center gap-2 rounded-sm border border-parchment-300 px-3 text-sm hover:bg-gold-100"><Icon name="copy" size={16} /> Kopiuj link</button>
+  <button type="button" data-native hidden class="inline-flex h-10 items-center gap-2 rounded-sm border border-parchment-300 px-3 text-sm hover:bg-gold-100"><Icon name="share" size={16} /> Udostępnij</button>
+  <span class="text-sm text-gold-600" role="status" data-copied hidden>Skopiowano</span>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-share]').forEach((box) => {
+    const copy = box.querySelector<HTMLButtonElement>('[data-copy]');
+    const native = box.querySelector<HTMLButtonElement>('[data-native]');
+    const copied = box.querySelector<HTMLElement>('[data-copied]');
+    copy?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(copy.dataset.copy!);
+        if (copied) {
+          copied.hidden = false;
+          setTimeout(() => (copied.hidden = true), 2500);
+        }
+      } catch {}
+    });
+    if (native && 'share' in navigator) {
+      native.hidden = false;
+      native.addEventListener('click', () => navigator.share({ title: document.title, url: copy?.dataset.copy }).catch(() => {}));
+    }
+  });
+</script>
