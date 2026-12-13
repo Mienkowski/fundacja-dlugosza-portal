@@ -1,0 +1,27 @@
+# Automatyczne wdrożenie na VPS po każdej zmianie na gałęzi main.
+# Wymaga sekretów repozytorium: DEPLOY_HOST (adres IP lub nazwa serwera),
+# DEPLOY_SSH_KEY (klucz prywatny użytkownika "fundacja" – patrz docs/WDROZENIE-I-UTRZYMANIE.md).
+# Dopóki sekrety nie są ustawione, zadanie jest pomijane.
+name: Wdrożenie
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    steps:
+      - name: Aktualizacja na serwerze
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: fundacja
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: bash /srv/fundacja/deploy/update.sh

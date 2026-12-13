@@ -1,0 +1,25 @@
+# Usługa systemd portalu – kopiować do /etc/systemd/system/fundacja.service
+[Unit]
+Description=Portal Fundacji im. Ezechiela Dlugosza (Astro / Node)
+After=network.target
+
+[Service]
+Type=simple
+User=fundacja
+Group=fundacja
+WorkingDirectory=/srv/fundacja
+EnvironmentFile=/srv/fundacja/.env
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=4321
+ExecStart=/usr/bin/node dist/server/entry.mjs
+Restart=always
+RestartSec=3
+# Ograniczenia bezpieczeństwa
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/srv/fundacja/data
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

@@ -54,7 +54,7 @@ Legenda priorytetów: **P1** – blokuje start produkcyjny, **P2** – potrzebne
 | # | Element | Stan | Co zrobić | Priorytet |
 | --- | --- | --- | --- | --- |
 | D1 | Domena **fundacjadlugosza.eu** | wpisana jako domyślny `SITE_URL` | zarejestrować/skierować DNS, certyfikat TLS (Let's Encrypt) | P1 |
-| D2 | Hosting Node.js 20+ (VPS/PaaS) | brak | wybrać; patrz WDROZENIE-I-UTRZYMANIE.md | P1 |
+| D2 | Hosting Node.js (VPS) | wybrano VPS 13.12.2026; pliki w `deploy/` gotowe | wykupić serwer (Ubuntu 24.04), uruchomić `deploy/install.sh`, ustawić DNS | P1 |
 | D3 | Repozytorium Git (GitHub) – wymagane do pracy redakcji w panelu CMS na produkcji | **zrobione 13.12.2026**: https://github.com/Mienkowski/fundacja-dlugosza-portal (publiczne) | ochrona gałęzi `main` włączona; pozostaje tryb `KEYSTATIC_STORAGE=github` na serwerze | P1 |
 | D4 | Aplikacja GitHub dla Keystatic (`KEYSTATIC_GITHUB_CLIENT_ID/SECRET`, `KEYSTATIC_SECRET`) | brak | utworzyć wg https://keystatic.com/docs/github-mode | P1 |
 | D5 | SMTP i `FORMS_RECIPIENT_EMAIL` – do czasu konfiguracji zgłoszenia zapisują się tylko w `data/zgloszenia/` | brak | konto pocztowe fundacji lub usługa transakcyjna | P1 |

@@ -12,63 +12,24 @@ Domena produkcyjna: **fundacjadlugosza.eu** (z przekierowaniem `www.fundacjadlug
 
 ## 2. Wdrożenie na VPS – krok po kroku
 
-1. **Repozytorium**: `git init`, pierwszy commit, repozytorium na GitHub (prywatne lub publiczne – treści i tak są publiczne). Dodać sekrety środowiska w ustawieniach repozytorium, jeśli używany jest CI.
-2. **Serwer**: Ubuntu 24.04 LTS, użytkownik `fundacja`, Node 22 (NodeSource lub `fnm`), `git`, Caddy (automatyczny HTTPS) albo Nginx + certbot.
-3. **Kod**:
+Gotowe pliki są w katalogu `deploy/`: `install.sh` (pierwsza instalacja), `update.sh` (aktualizacja), `fundacja.service` (systemd), `Caddyfile` (proxy + HTTPS). Workflow `.github/workflows/deploy.yml` uruchamia `update.sh` po każdej zmianie na `main`.
+
+1. **Serwer**: VPS z Ubuntu 24.04 LTS (min. 1 vCPU, 2 GB RAM, 20 GB dysku), dostęp root przez SSH. Adres IP serwera zapisać – będzie potrzebny do DNS.
+2. **Instalacja** (jako root, jedno polecenie):
    ```bash
-   git clone <repo> /srv/fundacja && cd /srv/fundacja
-   cp .env.example .env   # uzupełnić wartości produkcyjne
-   npm ci
-   npm run build          # astro check + build + pagefind
+   curl -fsSL https://raw.githubusercontent.com/Mienkowski/fundacja-dlugosza-portal/main/deploy/install.sh | bash
    ```
-4. **Usługa systemd** (`/etc/systemd/system/fundacja.service`):
-   ```ini
-   [Service]
-   User=fundacja
-   WorkingDirectory=/srv/fundacja
-   EnvironmentFile=/srv/fundacja/.env
-   Environment=HOST=127.0.0.1 PORT=4321
-   ExecStart=/usr/bin/node dist/server/entry.mjs
-   Restart=always
-   [Install]
-   WantedBy=multi-user.target
-   ```
-5. **Reverse proxy** (Caddyfile):
-   ```
-   fundacjadlugosza.eu {
-     encode zstd gzip
-     header {
-       Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
-       X-Content-Type-Options "nosniff"
-       X-Frame-Options "SAMEORIGIN"
-       Referrer-Policy "strict-origin-when-cross-origin"
-       Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-       -Server
-     }
-     reverse_proxy 127.0.0.1:4321
-     request_body { max_size 80MB }
-   }
-   www.fundacjadlugosza.eu {
-     redir https://fundacjadlugosza.eu{uri} permanent
-   }
-   ```
-   Nagłówki bezpieczeństwa na proxy są konieczne: adapter Node serwuje strony prerenderowane z pominięciem middleware Astro, więc z aplikacji dostają je tylko trasy dynamiczne (CSP dla stron statycznych jest dodatkowo w `<meta http-equiv>`). Pliki statyczne z `dist/client` serwuje adapter Node; przy dużym ruchu można je serwować bezpośrednio z proxy (`root * /srv/fundacja/dist/client`, `try_files`), z nagłówkiem `Cache-Control: public, max-age=31536000, immutable` dla `/_astro/*`.
-6. **DNS**: rekord A/AAAA `fundacjadlugosza.eu` → IP serwera, CNAME `www` → `fundacjadlugosza.eu`. Opcjonalnie rekordy SPF/DKIM/DMARC dla poczty fundacji (wysyłka potwierdzeń z formularzy).
-7. **Automatyczne wdrożenie** po zmianach w CMS (GitHub Actions → SSH):
-   ```yaml
-   on: { push: { branches: [main] } }
-   jobs:
-     deploy:
-       runs-on: ubuntu-latest
-       steps:
-         - uses: appleboy/ssh-action@v1
-           with:
-             host: ${{ secrets.HOST }}
-             username: fundacja
-             key: ${{ secrets.SSH_KEY }}
-             script: cd /srv/fundacja && git pull --ff-only && npm ci && npm run build && sudo systemctl restart fundacja
-   ```
-   Build trwa kilkadziesiąt sekund; strona pozostaje dostępna do momentu restartu (przerwa < 1 s).
+   Skrypt instaluje Node 22 i Caddy, tworzy użytkownika `fundacja`, klonuje repozytorium do `/srv/fundacja`, buduje serwis, rejestruje usługę systemd, konfiguruje Caddy i zaporę (porty 22, 80, 443). Można go uruchamiać wielokrotnie.
+3. **Konfiguracja**: uzupełnić `/srv/fundacja/.env` (co najmniej `SITE_URL`, `FORMS_RECIPIENT_EMAIL`, dane SMTP), a potem `sudo systemctl restart fundacja`.
+4. **DNS** (w panelu rejestratora domeny): rekord `A` dla `fundacjadlugosza.eu` → IP serwera, rekord `CNAME` dla `www` → `fundacjadlugosza.eu`. Po propagacji (zwykle do godziny, maks. 24 h) Caddy sam pobierze certyfikat; `https://fundacjadlugosza.eu` zacznie odpowiadać bez dalszych kroków.
+5. **Automatyczne wdrożenie z GitHub**:
+   * na serwerze: `sudo -u fundacja ssh-keygen -t ed25519 -N "" -f /home/fundacja/.ssh/deploy` i dopisać zawartość `deploy.pub` do `/home/fundacja/.ssh/authorized_keys`;
+   * w repozytorium (Settings → Secrets and variables → Actions): sekret `DEPLOY_HOST` = IP serwera, sekret `DEPLOY_SSH_KEY` = zawartość pliku prywatnego `deploy`, zmienna (Variables) `DEPLOY_ENABLED` = `true`;
+   * od tej chwili każda zmiana na `main` (także zapis w panelu CMS w trybie GitHub) trafia na serwer w ok. 1–2 minuty. Workflow `Kontrola` buduje każdy pull request i blokuje zmiany, które psują build.
+6. **Ręczna aktualizacja** (gdyby workflow był wyłączony): `sudo -u fundacja bash /srv/fundacja/deploy/update.sh`.
+7. **Diagnostyka**: `systemctl status fundacja`, `journalctl -u fundacja -n 100`, `systemctl status caddy`, log dostępu w `/var/log/caddy/fundacja.log`.
+
+Nagłówki bezpieczeństwa są ustawiane w Caddy, bo adapter Node serwuje strony prerenderowane z pominięciem middleware Astro (CSP dla stron statycznych jest dodatkowo w `<meta http-equiv>`). Usługa działa z ograniczeniami systemd (`ProtectSystem=strict`, zapis tylko do `data/`).
 
 ## 3. Panel CMS na produkcji (tryb GitHub)
 
