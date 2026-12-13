@@ -55,7 +55,7 @@ Legenda priorytetów: **P1** – blokuje start produkcyjny, **P2** – potrzebne
 | --- | --- | --- | --- | --- |
 | D1 | Domena **fundacjadlugosza.eu** | wpisana jako domyślny `SITE_URL` | zarejestrować/skierować DNS, certyfikat TLS (Let's Encrypt) | P1 |
 | D2 | Hosting Node.js 20+ (VPS/PaaS) | brak | wybrać; patrz WDROZENIE-I-UTRZYMANIE.md | P1 |
-| D3 | Repozytorium Git (GitHub) – wymagane do pracy redakcji w panelu CMS na produkcji | projekt nie jest jeszcze repozytorium | `git init`, utworzyć repozytorium, włączyć tryb `KEYSTATIC_STORAGE=github` | P1 |
+| D3 | Repozytorium Git (GitHub) – wymagane do pracy redakcji w panelu CMS na produkcji | **zrobione 13.12.2026**: https://github.com/Mienkowski/fundacja-dlugosza-portal (publiczne) | włączyć tryb `KEYSTATIC_STORAGE=github` i ochronę gałęzi `main` | P1 |
 | D4 | Aplikacja GitHub dla Keystatic (`KEYSTATIC_GITHUB_CLIENT_ID/SECRET`, `KEYSTATIC_SECRET`) | brak | utworzyć wg https://keystatic.com/docs/github-mode | P1 |
 | D5 | SMTP i `FORMS_RECIPIENT_EMAIL` – do czasu konfiguracji zgłoszenia zapisują się tylko w `data/zgloszenia/` | brak | konto pocztowe fundacji lub usługa transakcyjna | P1 |
 | D6 | Operator płatności (BLIK/karty, darowizny cykliczne) – przycisk „Wpłać online” nieaktywny | brak | umowa z operatorem (np. Przelewy24, PayU, Stripe, Tpay), integracja w `/wesprzyj-fundacje` | P2 |
