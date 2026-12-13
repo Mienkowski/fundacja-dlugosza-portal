@@ -114,6 +114,29 @@ export default config({
         cover: obraz('Zdjęcie główne', 'aktualnosci'),
         coverAlt: fields.text({ label: 'Opis alternatywny zdjęcia (ALT)' }),
         tags: fields.array(fields.text({ label: 'Tag' }), { label: 'Tagi', itemLabel: (p) => p.value }),
+        gallery: fields.array(
+          fields.object({
+            image: obraz('Zdjęcie', 'aktualnosci', true),
+            alt: fields.text({ label: 'Opis alternatywny (ALT)', validation: { isRequired: true } }),
+            caption: fields.text({ label: 'Podpis / autor zdjęcia' }),
+          }),
+          { label: 'Galeria zdjęć', description: 'Zdjęcia wyświetlane pod treścią artykułu, z powiększaniem.', itemLabel: (p) => p.fields.alt.value || 'Zdjęcie' },
+        ),
+        videos: fields.array(
+          fields.object({
+            title: fields.text({ label: 'Tytuł filmu', validation: { isRequired: true } }),
+            url: fields.url({ label: 'Link do filmu (YouTube lub Vimeo)', description: 'Film ładuje się dopiero po zgodzie czytelnika na media zewnętrzne.' }),
+            file: fields.file({
+              label: 'Plik wideo MP4 (zamiast linku)',
+              description: 'Maks. ok. 100 MB; dłuższe materiały lepiej umieścić w YouTube.',
+              directory: 'public/pliki/filmy',
+              publicPath: '/pliki/filmy/',
+            }),
+            poster: obraz('Kadr / plakat (opcjonalnie)', 'aktualnosci'),
+            transcript: fields.text({ label: 'Transkrypcja lub opis dla osób niesłyszących', multiline: true }),
+          }),
+          { label: 'Filmy', itemLabel: (p) => p.fields.title.value || 'Film' },
+        ),
         sources: zrodla,
         draft: fields.checkbox({ label: 'Szkic (nie publikuj)', defaultValue: false }),
         seo,

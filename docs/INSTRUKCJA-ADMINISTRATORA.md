@@ -25,7 +25,10 @@ Ochrona gałęzi `main` jest włączona (13.12.2026): wymagane jedno zatwierdzen
 ## 2. Sekcje panelu
 
 ### Redakcja
-* **Aktualności** – tytuł, kategoria (fundacja, historia, projekty, wydarzenia, edukacja, publikacje, współpraca, media), data, autor, lead (do 300 znaków), okładka + ALT, treść, źródła (lista pozycji bibliograficznych lub linków), tagi, powiązane wpisy, przełącznik „szkic”. Szkice nie są publikowane ani umieszczane w sitemap.
+* **Aktualności** – tytuł, kategoria (fundacja, historia, projekty, wydarzenia, edukacja, publikacje, współpraca, media), data, autor, zajawka, zdjęcie główne + ALT, treść, galeria zdjęć, filmy, źródła, tagi, przełącznik „szkic”. Szkice nie są publikowane ani umieszczane w sitemap.
+  * **Treść** – edytor z nagłówkami, listami, cytatami i linkami. Przycisk „Image” (ikona obrazka na pasku) wstawia zdjęcie w dowolnym miejscu tekstu; plik trafia do `public/obrazy/aktualnosci/`. Każde zdjęcie w treści musi mieć ALT.
+  * **Galeria zdjęć** – lista zdjęć (pole „Dodaj”) z ALT (obowiązkowy) i podpisem; wyświetlane pod artykułem jako siatka z powiększaniem i przeglądaniem strzałkami. Zdjęcia trafiają do `src/assets/aktualnosci/` i są automatycznie optymalizowane.
+  * **Filmy** – tytuł oraz link do YouTube lub Vimeo **albo** plik MP4 (do ok. 100 MB, zapisany w `public/pliki/filmy/`). Film z YouTube/Vimeo ładuje się dopiero po zgodzie czytelnika na „media zewnętrzne” lub po kliknięciu „Załaduj film”; plik MP4 odtwarza się od razu. Opcjonalnie kadr (plakat) i transkrypcja – zalecana ze względu na dostępność.
 * **Wydarzenia** – data początku i końca, miejsce (nazwa, adres, online), typ, status (planowane / odwołane / zakończone), program (lista punktów godzina–tytuł), rejestracja (formularz wbudowany lub link zewnętrzny), limit miejsc. Każde wydarzenie ma automatycznie plik ICS i wpis w kalendarzu `/wydarzenia/kalendarz.ics`.
 * **Projekty** – status (planowany, w realizacji, zakończony), kategoria, zakres dat, cele, rezultaty, partnerzy, finansowanie, galeria.
 * **Publikacje** – autor, wydawca, rok, ISBN, seria, liczba stron, dostępność (dostępna, wyczerpana, w archiwum, online), okładka.

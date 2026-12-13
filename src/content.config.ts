@@ -43,6 +43,20 @@ const aktualnosci = defineCollection({
       cover: image().optional().nullable(),
       coverAlt: optStr,
       tags: strList,
+      gallery: z
+        .array(z.object({ image: image(), alt: z.string(), caption: optStr }))
+        .default([]),
+      videos: z
+        .array(
+          z.object({
+            title: z.string(),
+            url: optStr,
+            file: optStr,
+            poster: image().optional().nullable(),
+            transcript: optStr,
+          }),
+        )
+        .default([]),
       sources: sourcesSchema,
       draft: z.boolean().default(false),
       seo: seoSchema,

@@ -9,6 +9,8 @@ import Sources from '../../components/Sources.astro';
 import NewsletterForm from '../../components/NewsletterForm.astro';
 import FormEnhance from '../../components/FormEnhance.astro';
 import Icon from '../../components/Icon.astro';
+import ArticleGallery from '../../components/ArticleGallery.astro';
+import VideoEmbed from '../../components/VideoEmbed.astro';
 import { newsCategories, formatDate, readingTime, neighbours } from '../../lib/site';
 import { articleLd, breadcrumbLd } from '../../lib/seo';
 
@@ -70,6 +72,13 @@ const minutes = readingTime(n.body ?? '');
     }
     <div class="mx-auto mt-10 max-w-3xl">
       <div class="prose-site"><Content /></div>
+      {n.data.videos.length > 0 && (
+        <section class="mt-10" aria-label="Filmy">
+          <h2 class="text-2xl">{n.data.videos.length === 1 ? 'Film' : 'Filmy'}</h2>
+          {n.data.videos.map((v) => <VideoEmbed title={v.title} url={v.url} file={v.file} poster={v.poster} transcript={v.transcript} />)}
+        </section>
+      )}
+      <ArticleGallery items={n.data.gallery} title="Galeria zdjęć" />
       {
         n.data.tags?.length ? (
           <ul class="mt-10 flex flex-wrap gap-2" aria-label="Tagi">

@@ -1,0 +1,92 @@
+---
+/**
+ * Film w artykule: plik MP4 z serwera fundacji (odtwarzany od razu) albo
+ * YouTube/Vimeo – osadzane dopiero po zgodzie na „media zewnętrzne”
+ * (baner cookies) lub po kliknięciu „Załaduj film”.
+ */
+import { Image, getImage } from 'astro:assets';
+import Icon from './Icon.astro';
+
+export interface Props {
+  title: string;
+  url?: string | null;
+  file?: string | null;
+  poster?: ImageMetadata | null;
+  transcript?: string | null;
+}
+const { title, url, file, poster, transcript } = Astro.props;
+
+function embedUrl(raw: string): { src: string; provider: 'youtube' | 'vimeo' } | null {
+  try {
+    const u = new URL(raw);
+    const host = u.hostname.replace(/^www\./, '');
+    if (host === 'youtu.be') return { src: `https://www.youtube-nocookie.com/embed/${u.pathname.slice(1)}?rel=0`, provider: 'youtube' };
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+      const id = u.searchParams.get('v') ?? u.pathname.match(/\/(?:embed|shorts|live)\/([\w-]+)/)?.[1];
+      return id ? { src: `https://www.youtube-nocookie.com/embed/${id}?rel=0`, provider: 'youtube' } : null;
+    }
+    if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+      const id = u.pathname.match(/\/(?:video\/)?(\d+)/)?.[1];
+      return id ? { src: `https://player.vimeo.com/video/${id}?dnt=1`, provider: 'vimeo' } : null;
+    }
+  } catch {
+    /* nieprawidłowy adres – pokażemy link */
+  }
+  return null;
+}
+const embed = url ? embedUrl(url) : null;
+const posterSrc = poster ? (await getImage({ src: poster, width: 1280, format: 'webp' })).src : undefined;
+---
+
+<figure class="video-embed mt-8">
+  {
+    file ? (
+      <video controls preload="metadata" playsinline class="aspect-video w-full rounded-sm bg-navy-950" poster={posterSrc}>
+        <source src={file} type="video/mp4" />
+        <p>Twoja przeglądarka nie odtwarza wideo. <a href={file} class="underline">Pobierz plik</a>.</p>
+      </video>
+    ) : embed ? (
+      <div class="relative aspect-video overflow-hidden rounded-sm bg-navy-950 text-parchment-100" data-video-gate data-src={embed.src} data-title={title}>
+        {poster && <Image src={poster} alt="" widths={[640, 1280]} sizes="(min-width: 1024px) 48rem, 100vw" class="absolute inset-0 h-full w-full object-cover opacity-60" />}
+        <div class="relative flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+          <Icon name="film" size={36} class="text-gold-400" />
+          <p class="font-display text-xl">{title}</p>
+          <p class="max-w-md text-sm text-parchment-200/80">Film jest osadzony z serwisu {embed.provider === 'youtube' ? 'YouTube' : 'Vimeo'}. Po kliknięciu zostanie pobrany z serwera zewnętrznego, który może zapisać pliki cookies.</p>
+          <button type="button" class="btn-gold video-load">Załaduj film</button>
+          <a href={url} rel="noopener" target="_blank" class="text-sm underline underline-offset-4">Otwórz w serwisie {embed.provider === 'youtube' ? 'YouTube' : 'Vimeo'}</a>
+        </div>
+      </div>
+    ) : url ? (
+      <p><a href={url} rel="noopener" target="_blank" class="link-arrow">Zobacz film: {title} <Icon name="external" size={14} /></a></p>
+    ) : null
+  }
+  <figcaption class="mt-2 text-sm text-graphite-500">{title}</figcaption>
+  {
+    transcript && (
+      <details class="mt-2 rounded-sm border border-parchment-300 bg-parchment-100 p-3 text-sm">
+        <summary class="cursor-pointer font-semibold text-navy-900">Transkrypcja / opis filmu</summary>
+        <p class="mt-2 whitespace-pre-line text-graphite-700">{transcript}</p>
+      </details>
+    )
+  }
+</figure>
+
+<script>
+  const gates = document.querySelectorAll<HTMLElement>('[data-video-gate]');
+  const load = (g: HTMLElement) => {
+    if (g.dataset.loaded) return;
+    g.dataset.loaded = '1';
+    const f = document.createElement('iframe');
+    f.src = g.dataset.src!;
+    f.title = g.dataset.title ?? 'Film';
+    f.allow = 'accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+    f.setAttribute('allowfullscreen', '');
+    f.loading = 'lazy';
+    f.className = 'absolute inset-0 h-full w-full';
+    g.replaceChildren(f);
+  };
+  gates.forEach((g) => g.querySelector('.video-load')?.addEventListener('click', () => load(g)));
+  const consented = () => !!(window as any).fedConsent?.().media;
+  if (consented()) gates.forEach(load);
+  window.addEventListener('fed:consent', (e: any) => e.detail?.media && gates.forEach(load));
+</script>

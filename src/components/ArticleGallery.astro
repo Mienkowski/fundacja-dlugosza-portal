@@ -1,0 +1,87 @@
+---
+/**
+ * Galeria zdjęć w artykule: siatka miniatur + powiększenie w <dialog>
+ * (klawiatura: strzałki, Esc; przyciski poprzednie/następne).
+ */
+import { Image, getImage } from 'astro:assets';
+import Icon from './Icon.astro';
+
+export interface Props {
+  items: { image: ImageMetadata; alt: string; caption?: string | null }[];
+  title?: string;
+}
+const { items, title = 'Galeria' } = Astro.props;
+const full = await Promise.all(items.map((i) => getImage({ src: i.image, width: 1800, format: 'webp' })));
+---
+
+{
+  items.length > 0 && (
+    <section class="article-gallery mt-10" aria-label={title} data-agallery>
+      <h2 class="text-2xl">{title}</h2>
+      <ul class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {items.map((it, i) => (
+          <li>
+            <button type="button" class="ag-open group block w-full overflow-hidden rounded-sm bg-parchment-200 focus-visible:outline-3 focus-visible:outline-gold-500" data-index={i} data-full={full[i].src} data-alt={it.alt} data-caption={it.caption ?? ''} aria-label={`Powiększ: ${it.alt}`}>
+              <Image src={it.image} alt={it.alt} widths={[320, 640, 960]} sizes="(min-width: 640px) 20rem, 50vw" class="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-out-expo group-hover:scale-[1.03]" />
+            </button>
+            {it.caption && <p class="mt-1 text-xs text-graphite-500">{it.caption}</p>}
+          </li>
+        ))}
+      </ul>
+      <dialog class="ag-dialog m-auto max-h-[100dvh] w-full max-w-none bg-navy-950/95 p-0 text-parchment-100 backdrop:bg-navy-950/80">
+        <div class="flex h-[100dvh] flex-col">
+          <div class="flex items-center justify-between p-3">
+            <span class="ag-counter text-sm text-parchment-200/80" aria-live="polite" />
+            <button type="button" class="ag-close inline-flex h-11 w-11 items-center justify-center rounded-sm hover:bg-white/10" aria-label="Zamknij"><Icon name="close" /></button>
+          </div>
+          <div class="relative flex min-h-0 flex-1 items-center justify-center px-14">
+            <button type="button" class="ag-prev absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Poprzednie zdjęcie"><Icon name="arrow-left" /></button>
+            <img class="ag-img max-h-full max-w-full object-contain" alt="" />
+            <button type="button" class="ag-next absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Następne zdjęcie"><Icon name="arrow-right" /></button>
+          </div>
+          <figcaption class="p-4 text-center"><span class="ag-alt block font-display text-lg" /><span class="ag-cap block text-sm text-parchment-200/80" /></figcaption>
+        </div>
+      </dialog>
+    </section>
+  )
+}
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-agallery]').forEach((root) => {
+    const btns = [...root.querySelectorAll<HTMLButtonElement>('.ag-open')];
+    const dialog = root.querySelector<HTMLDialogElement>('.ag-dialog')!;
+    const img = dialog.querySelector<HTMLImageElement>('.ag-img')!;
+    const alt = dialog.querySelector<HTMLElement>('.ag-alt')!;
+    const cap = dialog.querySelector<HTMLElement>('.ag-cap')!;
+    const counter = dialog.querySelector<HTMLElement>('.ag-counter')!;
+    let idx = 0;
+    let opener: HTMLElement | null = null;
+    const show = (i: number) => {
+      idx = (i + btns.length) % btns.length;
+      const b = btns[idx];
+      img.src = b.dataset.full!;
+      img.alt = b.dataset.alt ?? '';
+      alt.textContent = b.dataset.alt ?? '';
+      cap.textContent = b.dataset.caption ?? '';
+      counter.textContent = `${idx + 1} / ${btns.length}`;
+    };
+    btns.forEach((b, i) =>
+      b.addEventListener('click', () => {
+        opener = b;
+        show(i);
+        dialog.showModal();
+      }),
+    );
+    dialog.querySelector('.ag-prev')?.addEventListener('click', () => show(idx - 1));
+    dialog.querySelector('.ag-next')?.addEventListener('click', () => show(idx + 1));
+    dialog.querySelector('.ag-close')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(idx - 1);
+      if (e.key === 'ArrowRight') show(idx + 1);
+    });
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => opener?.focus());
+  });
+</script>

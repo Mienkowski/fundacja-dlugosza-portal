@@ -50,7 +50,7 @@ zgłoszenia ──► data/zgloszenia, data/newsletter  (poza repozytorium)
 
 | Kolekcja | Ścieżka | Format | Kluczowe pola |
 | --- | --- | --- | --- |
-| aktualnosci | `src/content/aktualnosci/*.md` | md + frontmatter | title, category, date, author, excerpt, cover, sources[], tags[], related[], draft |
+| aktualnosci | `src/content/aktualnosci/*.md` | md + frontmatter | title, category, date, author, excerpt, cover, gallery[{image,alt,caption}], videos[{title,url,file,poster,transcript}], sources[], tags[], draft |
 | wydarzenia | `src/content/wydarzenia/*.md` | md | start, end, location{}, type, status, program[], registration, externalUrl, capacity, draft |
 | projekty | `src/content/projekty/*.md` | md | status, category, start, end, goals[], results[], partners[], funding, gallery[], draft |
 | publikacje | `src/content/publikacje/*.md` | md | author, publisher, year, isbn, series, pages, availability, cover |
