@@ -17,4 +17,4 @@ node_modules/
 *.docx
 *.pdf
 materialy/
-data/
+/data/
